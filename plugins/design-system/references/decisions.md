@@ -181,6 +181,16 @@ Sources:
 
 **Alpha:** the format and its CLI are pre-1.0. Confirm commands and front matter keys in the installed version.
 
+## Primitives
+
+**Choice:** the project names the folders of its primitives in `design-system/gates.json`, and a lint holds every other file to them for the elements they own. Which primitive draws which element is read from the code.
+
+**Why:**
+- **A registry beats a description.** In a CHI 2026 comparison of context strategies, a registry of the system's components kept generated UI to the system better than a style guide the model reads, and the gap grew with the number of components and rules (https://dl.acm.org/doi/10.1145/3772363.3798616, abstract).
+- **An agent draws its own when it cannot find one.** Generated code "quietly introduces a new pattern" instead of the system's components (O'Reilly Radar, 2026-07-13); practitioners report a `Button_2` beside the system's `Button` (superdesign.dev), and a deviation the next agent reads as precedent (getklai.com, 2026-08-21).
+- **A ban on the element is wrong.** Klai counted about 100 hand-drawn buttons; 4 were second buttons and 96 were rows, toggles and tree items the system meant to be that way (getklai.com, 2026-08-21). The folder, not the element, is the rule, and a real exception carries its reason.
+- **Measured** in euaijobs on 2026-11-30: 16 hand-drawn `<button>`s, 8 of them inside its primitives (`Switch`, `IconButton`, `ClearButton`), and 8 in 6 files outside, two with the same classes.
+
 ## The design source
 
 **Choice:** a token's definition, what it is and when it is used, is its DTCG `$description`, one text in every context. The rules document cites the token and holds the rules for using it, never a copy of its definition.

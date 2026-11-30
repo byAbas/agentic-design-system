@@ -48,6 +48,7 @@ It lists:
 - token files, resolvers and build configs;
 - the rules document and its front matter keys;
 - the components' contract files (`<Name>.design.yaml`), their keys, and whether the contract check reads them;
+- the primitives: their folders, which draw each interactive element, and where code draws one by hand outside them;
 - token and styling packages with their installed versions;
 - the lock file, its format version, and the package manager `package.json` pins;
 - raw colours per source file;

@@ -106,7 +106,9 @@ The group names are the canonical ones, so the checks need no configuration.
 
 **Dependencies.** Each one with its version and reason. Adding them needs approval.
 
-**Gates.** Hand off to `/design-system:harness` after the files exist.
+**Primitives.** The folder the design system's primitives live in (`src/components/ui`), and the elements they own (`button`, `input`, `select`, `textarea`, `dialog`, or the project's), as `primitives` for `design-system/gates.json` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Primitives). A new project decides it now, before a feature component can land beside them.
+
+**Gates.** Hand off to `/design-system:harness` after the files exist, with the primitives the plan named. The gates it installs are what stop an agent: a catch after each edit, a turn that does not end while a file it changed still fails, and a commit that does not land.
 
 ## Step 4: Build
 

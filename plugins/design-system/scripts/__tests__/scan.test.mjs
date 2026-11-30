@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { contractFilesOf, countRawColors, frontMatterKeys, harnessLayoutOf, isRulesDocumentCandidate, listFiles, lockfileVersionOf, scanProject } from "../scan.mjs";
+import { classesOf, contractFilesOf, countRawColors, primitivesOf, tagsOf, frontMatterKeys, harnessLayoutOf, isRulesDocumentCandidate, listFiles, lockfileVersionOf, scanProject } from "../scan.mjs";
 import { writeProjectFixture } from "./projectFixture.mjs";
 
 describe("countRawColors", () => {
@@ -186,5 +186,48 @@ describe("contractFilesOf", () => {
     } finally {
       fixture.cleanup();
     }
+  });
+});
+
+describe("tagsOf and classesOf", () => {
+  it("reads each opening tag to its own `>`, braces counted, and its literal class list sorted", () => {
+    const text = 'a <button onClick={() => go(1)} className="px-2 text-link">x</button> <buttonGroup> <button\n  className={"b a"}\n/>';
+    assert.deepEqual(tagsOf(text, "button"), ['<button onClick={() => go(1)} className="px-2 text-link">', '<button\n  className={"b a"}\n/>']);
+    assert.equal(classesOf('<button className="text-link px-2">'), "px-2 text-link");
+    assert.equal(classesOf('<button className={"b a"}/>'), "a b");
+    assert.equal(classesOf("<button className={cn(a)}>"), undefined);
+  });
+});
+
+describe("primitivesOf", () => {
+  const files = [
+    { path: "src/components/ui/Button/Button.tsx", text: "<button {...p} />" },
+    { path: "src/components/ui/TextInput/TextInput.tsx", text: "<Field />" },
+    { path: "src/components/site/Header.tsx", text: '<button className="text-link px-2" /> <input type="hidden" name="x" /> <input />' },
+    { path: "src/components/site/Footer.tsx", text: '<button className="px-2 text-link" />' },
+    { path: "src/components/site/Footer.stories.tsx", text: "<button />" },
+  ];
+
+  it("infers the ui folders, names the primitives per element, and lists what is drawn by hand outside them", () => {
+    const found = primitivesOf(files, undefined);
+    assert.deepEqual([found.paths, found.folders, found.inferred, found.configured], [["src/components/ui/**"], ["src/components/ui"], true, null]);
+    assert.deepEqual(found.elements.button, {
+      drawnBy: ["Button"],
+      outside: [{ file: "src/components/site/Footer.tsx", count: 1 }, { file: "src/components/site/Header.tsx", count: 1 }],
+      repeated: [{ classes: "px-2 text-link", places: 2, files: ["src/components/site/Header.tsx", "src/components/site/Footer.tsx"] }],
+    });
+    assert.deepEqual(found.elements.input, { drawnBy: ["TextInput"], outside: [{ file: "src/components/site/Header.tsx", count: 1 }], repeated: [] });
+  });
+
+  it("reads the configured folders and elements", () => {
+    const found = primitivesOf(files, { paths: ["src/components/**"], elements: ["button"] });
+    assert.deepEqual([found.folders, found.inferred, Object.keys(found.elements)], [["src/components"], false, ["button"]]);
+    assert.deepEqual(found.elements.button.outside, []);
+  });
+
+  it("reads a narrower glob: a component the glob leaves out is outside, and what it draws is listed", () => {
+    const narrow = primitivesOf(files, { paths: ["src/components/ui/{Button}/**"] });
+    assert.deepEqual([narrow.folders, narrow.elements.input.drawnBy], [["src/components/ui"], []]);
+    assert.deepEqual(narrow.elements.input.outside.map((entry) => entry.file), ["src/components/site/Header.tsx"]);
   });
 });

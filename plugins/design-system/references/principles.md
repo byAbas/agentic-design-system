@@ -14,9 +14,9 @@ Checked by: `docs/rules-hold-no-values`, `docs/token-descriptions`, `tiers/no-li
 - **Roles** (semantic tokens): each role aliases one palette entry, or is derived from other roles by a recorded rule. A role names a use (`surface`, `on-surface`, `primary`).
 - **Component contract**: which roles each component reads, written in the rules document by token id.
 
-Code reads roles. Code never reads the palette.
+Code reads roles. Code never reads the palette. And code draws an interactive element the system's primitives draw (a button, an input) through them: one drawn by hand beside them is a second version of a component, styled apart.
 
-Checked by: `tiers/palette-literal`, `tiers/role-aliases-palette`, `tiers/no-primitive-in-code`, `tiers/components-read-roles`.
+Checked by: `tiers/palette-literal`, `tiers/role-aliases-palette`, `tiers/no-primitive-in-code`, `tiers/components-read-roles`, `tiers/components-reused`.
 
 ## 3. A role keeps its meaning in every theme
 

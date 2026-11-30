@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { LOG_FILE, STAGES, checkFiles, gatesProblems, headline, lintsOf, generatedReason, globToRegExp, isGitCommit, logPath, matchesAny, openCatches, projectPaths, readLog, rulesIn, summarize } from "../gates.mjs";
+import { LOG_FILE, STAGES, checkFiles, gatesProblems, headline, lintsOf, generatedReason, globToRegExp, isGitCommit, logPath, matchesAny, openCatches, primitiveOwners, projectPaths, readLog, rulesIn, summarize } from "../gates.mjs";
 
 describe("globToRegExp", () => {
   it("lets ** span folders, including none", () => {
@@ -304,5 +304,40 @@ describe("summarize", () => {
     assert.equal(summarize(gates, { ...options, session: "s2" }), undefined);
     assert.match(summarize(gates, { ...options, session: "s1" }), /^Design-system gates: caught once in 1 file, 0 fixed\. Still open: src\/a\.tsx/);
     done();
+  });
+});
+
+describe("turnEnd and primitives in the config", () => {
+  it("takes hold or report, and primitives with paths", () => {
+    assert.deepEqual(gatesProblems({ turnEnd: "hold", primitives: { paths: ["src/ui/**"], elements: ["button"] } }), []);
+    assert.match(gatesProblems({ turnEnd: "block" })[0], /^turnEnd must be "hold"/);
+    assert.match(gatesProblems({ primitives: { elements: ["button"] } })[0], /^primitives needs paths/);
+  });
+});
+
+describe("primitiveOwners", () => {
+  it("answers as the ESLint rule's primitivesDrawing does, so the core and the lint name the same primitives", async () => {
+    const { primitivesDrawing } = await import("../../terrazzo-tailwind-v4/eslint-token-rules.mjs");
+    const root = mkdtempSync(join(tmpdir(), "owners-"));
+    const files = {
+      "ui/Button/Button.tsx": "<button {...p} />",
+      "ui/Card/index.tsx": "<dialog open>",
+      "ui/TextInput/TextInput.tsx": "<Field />",
+      "ui/Button/Button.test.tsx": "<select />",
+      "ui/Popover/Popover.tsx": '<div type="button" />',
+    };
+    try {
+      for (const [file, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+      }
+      const elements = ["button", "input", "select", "dialog"];
+      const owners = primitiveOwners(["ui/**"], elements, root);
+      assert.deepEqual(owners, { button: ["Button"], input: ["TextInput"], select: [], dialog: ["Card"] });
+      assert.deepEqual(owners, primitivesDrawing(Object.entries(files).map(([path, text]) => ({ path, text })), elements));
+      assert.deepEqual(primitiveOwners(["ui/{Button,Card}/**"], elements, root), { button: ["Button"], input: [], select: [], dialog: ["Card"] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

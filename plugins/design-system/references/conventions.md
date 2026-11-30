@@ -47,6 +47,8 @@ A gate that catches something and is not seen has done half its work: the agent 
 - **The first line.** A stage's failure starts with one sentence that stands without the tool's output: `Design-system gate caught <files>: <rule ids>.`, or `Design-system gate stopped the commit: <rule ids>.` The rule ids are the `design-system/…` names in the tool's output. The project's own path is taken out of that output, so the lines are short and name no home folder. An adapter gives the agent the whole message and the person the first line, where its agent has a channel for the person.
 - **The log.** Every catch is one JSON line in `design-system/gate-log.jsonl`: `at`, `stage`, `result` (`caught`), `files`, `rules`, `by` (the agent's name, or `command-line` for the git hook and a person) and `session` when the agent names one. When a file the log holds as caught passes its checks, a `fixed` line follows. The log is local to a checkout: it is in `.gitignore`, CI never writes it, and `"log": false` in `design-system/gates.json` turns it off. It is cut to its newer half at 1 MB. A log that cannot be written never fails a gate.
 - **The summary.** `run-gates.mjs summary` says what was caught since the last summary: how many times, in how many files, how many were fixed, which are still open, and how many commits were stopped. It checks each open file again first, so a fix made outside the gates (an editor, `git restore`) counts. An agent's adapter gives the same sentence to the person when the agent ends a turn; with nothing caught, nothing is said.
+- **The end of a turn.** An agent's turn does not end while a file it changed in the session was caught and still fails: the Stop hook holds it once, with the files as the reason, and lets it end the second time, so a file the agent cannot fix never traps it. `"turnEnd": "report"` in `design-system/gates.json` only tells. It reads the log, so `"log": false` only tells too.
+- **The session start.** Before an agent writes anything it is told that the gates are on, where the rules document is, and which primitives draw each interactive element (Primitives), read from the code then.
 - **What the log is for.** A person sees what the agent was stopped from doing; a team counts which rule is caught most, which is where the rules document is unclear.
 
 ## Contexts
@@ -141,6 +143,21 @@ A component's description lives in the component's own folder, and the rules doc
 - **The file is the source.** A comment in the component's code says how the code is built and points to the file. It does not repeat the description.
 
 The rule comes from euaijobs (2026-11-16). In five weeks its `DESIGN.md` grew from 20 KB to 232 KB, 106 KB of it component descriptions, and one read by an agent returned the first 404 of its 1,634 lines: the contract, with no rule among them.
+
+## Primitives
+
+The design system's primitives are the components that draw its interactive elements: a button, an input, a select. `primitives` in `design-system/gates.json` names their folders, and the elements they own:
+
+```json
+"primitives": { "paths": ["src/components/ui/**"], "elements": ["button", "input", "select", "textarea", "dialog"] }
+```
+
+- **Inside the folders,** an element is drawn by hand: that is what a primitive is. `IconButton` and `Switch` draw a `<button>` as `Button` does.
+- **Outside them,** the element is drawn through a primitive. The lint (`design-system/use-primitives`) names the primitives that draw it.
+- **A pattern drawn twice is a primitive missing.** Two places with the same classes on a hand-drawn `<button>` get a primitive, under the folders, with its contract key.
+- **A control the system does not have** (a row that opens, a tree item) is drawn by hand with its reason: an exemption for a folder, or `eslint-disable-next-line design-system/use-primitives -- <reason>` for a line. A ban on the element itself is not the rule: one project found 96 of 100 hand-drawn buttons were such controls.
+- **Which primitive draws what** is read from the code, never written down: a component under the folders draws an element when its code writes the tag, or when its name ends with the element's (`TextInput`, `IconButton`), as a polymorphic or headless primitive does. A list kept by hand drifts.
+- **A hidden input** is not drawn, and is never reported.
 
 ## The design source
 
