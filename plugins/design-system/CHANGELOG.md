@@ -7,6 +7,19 @@ A version bump means:
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
 
+## 0.18.0
+
+The contract in parts, from the first move to the audit. 0.17.0 let a component's contract live in `<Name>.design.yaml` beside its code and taught the check to read it, but no skill moved the keys, and the scan and the audit's agent did not list the files.
+
+- **The move** (`scripts/split-contract.mjs`; `references/conventions.md`, The contract): each key of the rules document's contract goes to the `<Name>.design.yaml` beside the one component file its name starts with, the longest name first (`button-group-item` goes to `ButtonGroup.tsx`). Its lines move as they are written, comments and quoting kept; only the blank lines between keys are dropped. A key stays when no component file's name starts it, when two files take the same name, when a contract file already states it, or when `--keep` names it. Without `--write` it prints the plan and writes nothing.
+- **Proved before it writes:** it parses the contract before and after with the project's `yaml`, merges each as the check does, and writes nothing unless both hold the same keys with the same properties, the front matter's other keys are unchanged, and the move adds no problem. It writes nothing either while the project runs a copy of the contract check that does not read contract files, and it says when `sources` in `design-system/gates.json` names none.
+- **`fix`** (`skills/fix/SKILL.md`, The contract in parts) runs the move as a batch of its own, with no finding needed: the plan, approval, `--write`, one sentence in the Components section, and the project's own check reporting the same before and after. An old harness is upgraded first.
+- **The scan** (`scripts/scan.mjs`, `contract`): the code folders, how many keys the rules document's own contract states, and each contract file with its keys and whether the check reads it (`underCode`). The keys are read as lines (`scripts/lib/contract-text.mjs`), with no dependency.
+- **The audit** (`skills/audit/SKILL.md`, Step 2; `agents/token-auditor.md`) runs the contract check from the project root and gives its output to the auditor as evidence for the four rules it decides, over the whole contract. The auditor reads the scan's contract files, and says when one sits outside the code folders, where the check does not read it.
+- **Tests:** the line reader (`scripts/lib/__tests__/contract-text.test.mjs`), the move (`scripts/__tests__/split-contract.test.mjs`) and the scan's `contract`.
+- **Proof:** a copy of euaijobs, 2026-11-30, in the session scratchpad; its own checkout was not changed. Its `DESIGN.md` states 294 keys: 272 moved into 73 files and 22 stayed, every one because no component file's name starts it. `DESIGN.md` went from 1,645 lines to 642. The plugin's check reported the same before and after: 69 component files, 3,492 pairs, 12 suppressed, and the same notes. The project's own copy of the check, from before 0.17.0, made the move refuse to write; with that copy replaced by this version's, it reported the same before and after too.
+- **Not proved yet:** no audit has run with the contract check in Step 2, and no project has committed a split contract. euaijobs' harness predates 0.17.0, so it is upgraded before its contract can move.
+
 ## 0.17.1
 
 The plugin's icon reaches the plugins already installed. From this repository on 2026-11-17: the icon went to `main` without a version change, and a 0.17.0 installed before it stayed without one. After `claude plugin marketplace update`, `claude plugin update` answered "already at the latest version (0.17.0)" and kept the earlier commit; a new install of 0.17.0 had the icon. Claude Code updates a plugin when its version changes, not its commit.
