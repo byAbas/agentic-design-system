@@ -1,11 +1,21 @@
 # Changelog
 
-The plugin follows Semantic Versioning. Its version lives in `.claude-plugin/plugin.json` only. From 0.6.0 each release is tagged `v<version>` in `byAbas/agentic-design-system`, named `design-system` until 0.20.0; 0.1.0 to 0.5.2 were released as `design-tokens` in `byAbas/skills`, tagged `design-tokens--v<version>`. The GitHub owner was `DevAbas` until it was renamed `byAbas`; GitHub redirects the old links.
+The plugin follows Semantic Versioning. Its version lives in `.claude-plugin/plugin.json` only.
 
 A version bump means:
 - **Major:** a change to the rubric or the report schema that makes a new report incomparable with an older one.
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
+
+## 0.21.1
+
+Notes that had gone stale are fixed or removed, and so are the documents that only repeated facts kept elsewhere. A fact in two places drifts, and an agent reads these files as instructions: each stale line was something an agent or a person could act on wrongly.
+
+- **A fix:** `figma-export` told `harness` to add `design-system/figma/*.tokens.json` to `generated`. `*` stays within one folder and the files are written to `design-system/figma/<Collection>/<mode>.tokens.json`, so the glob matched none of them and no edit guard covered them. It is `design-system/figma/**/*.tokens.json` now.
+- **Instructions that contradicted the code:** the profile named the legacy `design-tokens.gates.json` for the project's scripts, and with the rubric said no plugin check covers `format/dtcg-valid`, which `check-tokens.mjs` does; `conventions.md` named `theme.css` where the build writes `*.generated.css`; the auditor was told of one input where `audit` passes four; `figma-propose` said it writes nothing, where it writes to the scratchpad and nothing in the project; the lint usage comments put the two rule files in different folders, where both live in `design-system/checks/`.
+- **Shipped files:** the gates config template is `assets/harness/core/gates.json`, no longer the legacy name. The hooks, the core, the CI template, the Terrazzo config, the lint rules and a token's `$description` no longer cite the plugin's own documents or its versions: a project has neither. The missing-config error names `/design-system:harness`.
+- **Instructions:** version history leaves them where no upgrade needs it; an older layout that is still read is said once, without a version. Project names and dates of the runs behind a rule leave the references and skills; the CHANGELOG keeps them.
+- **Removed:** the plugin's README, merged into the root README without what repeated the rubric, the layout and the commands, and without tested-with versions; `BACKLOG.md`; the setup diagram, which named skill headings that had changed; two demo videos nothing linked to. The CHANGELOG header no longer promises tags.
 
 ## 0.21.0
 

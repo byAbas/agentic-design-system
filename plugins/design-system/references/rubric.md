@@ -112,7 +112,7 @@ Each rule block has five fields:
   - find state and blend roles (hover, pressed, active, overlays, muted text…) that are literals;
   - flag those without a recorded rule;
   - flag a rule whose result differs from the stored value.
-- **Gate:** token check, which recomputes each derived value (profile).
+- **Gate:** token check, which recomputes each derived value.
 - **Default:** `error`.
 
 ### `tiers/styles-alias-foundation`
@@ -197,7 +197,7 @@ Each rule block has five fields:
   - every alias resolves.
 - **Why:** decisions, Token format.
 - **Check (core):** `scripts/check-tokens.mjs` reads the files with the plugin's DTCG reader and validates every token file against the DTCG 2025.10 JSON Schema, each value against its inherited type. Run the project's own validator too, if one is installed.
-- **Gate:** the build tool's check (Terrazzo: `tz check`).
+- **Gate:** the token check (`scripts/check-tokens.mjs`), and the build tool's check (Terrazzo: `tz check`).
 - **Default:** `error`. When the project has tokens in another format, one `warning` names the format and the migration path.
 
 ### `format/themes-complete`

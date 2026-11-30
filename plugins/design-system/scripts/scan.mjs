@@ -3,7 +3,7 @@
 // stdout: what the audit reads first, before any judgment.
 //
 //   node scan.mjs [project-root] [--primitives <glob>]…
-//   --primitives  the primitives' folders to read the project with, in place of design-system/gates.json's,
+//   --primitives  the globs of the primitives to read the project with, in place of design-system/gates.json's,
 //                 so a choice can be seen before it is written; repeat it for several globs
 //
 // It reports:

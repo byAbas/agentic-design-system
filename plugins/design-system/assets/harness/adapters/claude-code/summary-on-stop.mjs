@@ -11,8 +11,8 @@
 //   times, how many files were fixed, and which are still open. With nothing
 //   caught the hook says nothing.
 //
-// `"turnEnd": "report"` in design-system/gates.json keeps the 0.16 behaviour:
-// it only tells, and the commit gate holds the file meanwhile.
+// `"turnEnd": "report"` in design-system/gates.json makes it only tell, and the
+// commit gate holds the file meanwhile.
 
 import { readGates, summarize, turnEndReason } from "../../../design-system/harness/gates.mjs";
 import { caller, hold, hookInput, note } from "./hook-io.mjs";

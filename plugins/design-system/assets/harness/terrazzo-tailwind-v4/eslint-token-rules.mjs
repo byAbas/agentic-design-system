@@ -1,6 +1,5 @@
 // Three ESLint rules that hold code to the design tokens and the design system's
-// components in a Tailwind CSS v4 project whose theme Terrazzo generates
-// (references/profiles/terrazzo-tailwind-v4.md):
+// components in a Tailwind CSS v4 project whose theme Terrazzo generates:
 //
 // - `design-system/token-classes` (tiers/no-primitive-in-code, tiers/no-literal-in-code):
 //   a utility Tailwind builds from a theme namespace (colour, text style, line
@@ -22,8 +21,7 @@
 //   the folders `primitives.paths` in design-system/gates.json names; anywhere
 //   else, the message names the primitives that draw it. A hidden input is not
 //   drawn. Without `primitives` in the config the rule checks nothing, so it is
-//   the project's registry, not a ban on an element (references/conventions.md,
-//   Primitives). JSX only: a Vue or Svelte template is not read.
+//   the project's registry, not a ban on an element. JSX only: a Vue or Svelte template is not read.
 //
 // Both rules read CSS too, through ESLint's CSS language (@eslint/css): in a
 // stylesheet, `no-raw-color` checks every declaration's value, a custom
@@ -46,7 +44,7 @@
 // design-system/gates.json and its exemptions (artwork, email HTML) turned off
 // where they apply:
 //   import { readFileSync } from "node:fs";
-//   import { designSystemPlugin, exemptionConfigs, primitivesConfigs } from "./eslint-token-rules.mjs";
+//   import { designSystemPlugin, exemptionConfigs, primitivesConfigs } from "./design-system/checks/eslint-token-rules.mjs";
 //   const strict = process.env.DESIGN_LINT_STRICT === "1" || process.env.CI === "true";
 //   const gates = JSON.parse(readFileSync("design-system/gates.json", "utf8"));
 //   export default [designSystemPlugin.configs[strict ? "strict" : "recommended"], ...primitivesConfigs(gates, strict), ...exemptionConfigs(gates)];

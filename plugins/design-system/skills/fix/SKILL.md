@@ -141,7 +141,7 @@ Present the plan and wait for approval. Use plan mode when the session offers it
    node ${CLAUDE_PLUGIN_ROOT}/scripts/compare-reports.mjs <before.json> <after.json>
    ```
 
-   It lists the findings that were resolved, are new, or are unchanged. It exits 1 when the new report has a new `error` finding.
+   It lists each finding by what happened to it, and exits 1 when the new report has a new open `error` finding.
 4. **Report the outcome.** Say which finding ids closed and which did not, and why. A finding counts as closed only when the new report no longer has it.
 
 ## Step 5: Hand back

@@ -19,9 +19,8 @@
 // This is the two-context form (a `theme` modifier with light and dark). With
 // one context the resolver has no modifier: replace the permutations with
 // `[{ input: {}, prepare: (contents) => `:root {\n${contents}\n}` }]` and write
-// `@tz(tzMode: ".")` in the template (profile, Pitfalls).
-// Replace the output folder with the framework's, and keep the paths and group
-// names of references/conventions.md unless the project has its own.
+// `@tz(tzMode: ".")` in the template.
+// Replace the output folder with the framework's.
 
 import { resolve } from "node:path";
 import { defineConfig } from "@terrazzo/cli";
@@ -32,7 +31,7 @@ import tailwind from "@terrazzo/plugin-tailwind";
 /** The project's `$extensions` key (DTCG Format 5.2.3): `tokens.extensionKey` in design-system/gates.json. */
 const EXTENSION_KEY = "com.example.design";
 
-/** Role group → Tailwind namespace (conventions, Group names). A group not listed makes no utility. */
+/** Role group → Tailwind namespace. A group not listed makes no utility. */
 const NAMESPACE: Record<string, string> = {
   colors: "color",
   typography: "text",
@@ -115,7 +114,7 @@ export default defineConfig({
       filename: "theme.generated.css",
       variableName: (_, { token }) => cssVar(token.id),
       // One group per namespace, as a string: given an array of groups, plugin-tailwind 2.7.1 strips
-      // the last group's prefix from every token (profile, Pitfalls).
+      // the last group's prefix from every token.
       theme: Object.fromEntries(Object.entries(NAMESPACE).map(([group, namespace]) => [namespace, `${group}.*`])),
     }),
   ],

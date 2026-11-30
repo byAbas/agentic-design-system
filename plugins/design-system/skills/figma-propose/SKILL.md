@@ -34,7 +34,7 @@ metadata:
 
 > By [Abas Turabli](https://abasturabli.com), AI-First Frontend Architect
 
-A designer may lead in Figma. Their decision reaches the tokens as a proposal that a person reviews and the gates check, never by Figma writing over the token files (`${CLAUDE_PLUGIN_ROOT}/references/decisions.md`, Figma). This skill makes that proposal. It writes nothing.
+A designer may lead in Figma. Their decision reaches the tokens as a proposal that a person reviews and the gates check, never by Figma writing over the token files (`${CLAUDE_PLUGIN_ROOT}/references/decisions.md`, Figma). This skill makes that proposal. It writes nothing in the project.
 
 ## Before starting
 
@@ -94,7 +94,7 @@ When the batch is merged, run `/design-system:figma-export`: the new export is t
 
 ## Rules
 
-- **Read only.** This skill writes no file. The tokens change only through an approved fix batch.
+- **Read only.** This skill writes no file in the project. The tokens change only through an approved fix batch.
 - **Never remove by itself.** A variable removed in Figma is a question, not a deletion.
 - **Conflicts go to a person.** Never pick a side of a conflict.
 - **Search inside the project.** A hook blocks searches outside the project, the plugin and the scratchpad.

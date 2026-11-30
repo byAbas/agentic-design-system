@@ -12,9 +12,9 @@
 // - the CSS Color 4 draft binary search on chroma for out-of-gamut colours,
 //   with JND 0.02 and epsilon 1e-5.
 //
-// Checked against lightningcss 1.32 on 19,750 random lightness shifts, with
-// identical hex in every case, and the committed reference table in
-// __tests__/color-reference.json.
+// Checked against lightningcss 1.32 on random lightness shifts and mixes, with
+// identical hex in every case; __tests__/color-reference.json holds the
+// committed reference table.
 
 const f = Math.fround;
 const f32 = (values) => values.map(f);

@@ -15,7 +15,7 @@
 //
 // Usage in stylelint.config.mjs, the generated outputs left out:
 //   export default {
-//     plugins: ["./design-system/lint/stylelint-token-rules.mjs"],
+//     plugins: ["./design-system/checks/stylelint-token-rules.mjs"],
 //     ignoreFiles: ["src/styles/*.generated.css"],
 //     rules: { "design-system/no-raw-color": true },
 //   };
