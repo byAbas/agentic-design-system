@@ -271,9 +271,27 @@ export function judgeClass(base, tokens, modifier) {
 const HEX = /(?<![\w#&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w#-])/g;
 const COLOR_FUNCTION = /(?<![\w-])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/gi;
 
+/** `text` without its template interpolations (`${…}`, braces inside them included): what they hold is code, not a literal. */
+function withoutInterpolations(text) {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "$" || text[i + 1] !== "{") {
+      out += text[i];
+      continue;
+    }
+    let depth = 0;
+    for (i += 1; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}" && --depth === 0) break;
+    }
+  }
+  return out;
+}
+
 /**
- * How many raw colours `text` holds: hex values, and colour functions with a literal digit in their arguments. A
- * function counts once, with the functions nested in it. The scan counts with it, so it finds what the lint reports.
+ * How many raw colours `text` holds: hex values, and colour functions with a literal digit in their arguments; a
+ * digit inside `${…}` is code, not a literal. A function counts once, with the functions nested in it. The scan
+ * counts with it, so it finds what the lint reports.
  */
 export function rawColorCount(text) {
   let count = text.match(HEX)?.length ?? 0;
@@ -290,7 +308,7 @@ export function rawColorCount(text) {
         break;
       }
     }
-    if (end !== -1 && /\d/.test(text.slice(from, end))) {
+    if (end !== -1 && /\d/.test(withoutInterpolations(text.slice(from, end)))) {
       count++;
       COLOR_FUNCTION.lastIndex = end + 1;
     }
@@ -298,7 +316,7 @@ export function rawColorCount(text) {
   return count;
 }
 
-/** True when `text` holds a hex colour, or a colour function with a literal digit in its arguments. */
+/** True when `text` holds a hex colour, or a colour function with a literal digit in its arguments, outside `${…}`. */
 export function hasRawColor(text) {
   return rawColorCount(text) > 0;
 }

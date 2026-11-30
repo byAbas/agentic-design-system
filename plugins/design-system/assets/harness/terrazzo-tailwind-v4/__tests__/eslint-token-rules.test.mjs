@@ -67,6 +67,11 @@ describe("hasRawColor", () => {
   it("ignores ids, entities and colours built from variables", () => {
     for (const text of ["#main", "#feed-section", "&#123;", "rgb(\u0000, \u0000, \u0000)", "var(--color-surface)"]) assert.ok(!hasRawColor(text), text);
   });
+
+  it("reads a digit inside ${…} as code, and one outside it as a literal", () => {
+    for (const text of ["oklch(${(l * 100).toFixed(4)}% ${c} ${h})", "color-mix(in srgb, ${color} ${(alpha * 100).toFixed(2)}%, transparent)", "rgb(${f({ a: 1 })} ${g} ${b})"]) assert.ok(!hasRawColor(text), text);
+    for (const text of ["rgb(${r} ${g} ${b} / 0.5)", "color-mix(in srgb, ${color} 50%, transparent)"]) assert.ok(hasRawColor(text), text);
+  });
 });
 
 describe("named colours", () => {

@@ -12,6 +12,10 @@ describe("countRawColors", () => {
     assert.equal(countRawColors('a = "color(display-p3 1 0 0)"; b = "color-mix(in oklch, rgb(1 2 3) 50%, blue)"; c = "rgb(var(--r) 0 0)"'), 3);
   });
 
+  it("does not count a colour built in code, digits inside ${…} included", () => {
+    assert.equal(countRawColors("x = `oklch(${(l * 100).toFixed(4)}% ${c} ${h})`; y = `rgb(${r} ${g} ${b} / 0.5)`"), 1);
+  });
+
   it("ignores ids, entities, and colour functions built from variables", () => {
     assert.equal(countRawColors('const id = "#main-nav"; const a = "#feed-section"; const e = "&#123;"; const c = `rgb(${r}, ${g}, ${b})`; x = "#abcdefg"'), 0);
   });

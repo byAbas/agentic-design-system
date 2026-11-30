@@ -7,6 +7,14 @@ A version bump means:
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
 
+## 0.21.3
+
+A colour built in code is not a raw colour. The judgement took any digit in a colour function's arguments for a literal, so `` `oklch(${(l * 100).toFixed(4)}% ${c} ${h})` `` counted as one. Measured with 0.21.2's scan, which counts as the lint judges: one such line in ispanviza-web and one in euaijobs, neither a literal.
+
+- **The rule** (`eslint-token-rules.mjs`, `rawColorCount` and `hasRawColor`): what a template interpolation (`${…}`) holds is code, and its digits are not read. A literal beside it still counts: `rgb(${r} ${g} ${b} / 0.5)` is a raw colour.
+- **Measured** against 0.21.1's scan: euaijobs 888 raw colours before and after; ispanviza-web 68 and 69, the one more a `color-mix()` written in a comment, which the scan reads as it reads a hex value there.
+- **Tests:** interpolated colours with digits, nested braces included, are not raw; a literal beside an interpolation is.
+
 ## 0.21.2
 
 What was written twice is written once, so it cannot drift; what must stay a copy is held to the original by a test.
