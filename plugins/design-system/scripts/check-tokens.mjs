@@ -17,7 +17,11 @@
 // - format/themes-complete: every context defines the same roles, derived the
 //   same way;
 // - tiers/styles-alias-foundation: a text style's family and weight alias the
-//   font group.
+//   font group;
+// - docs/token-descriptions: every role carries its definition, what it is
+//   and when it is used, in `$description`, and any token's definition is the
+//   same in every context: a token means the same in each
+//   (references/principles.md, 1 and 3).
 //
 //   node check-tokens.mjs [--root <project>] [--resolver <path>] [--roles <group>]
 //                         [--palette <group>] [--typography <group>] [--fonts <group>]
@@ -47,7 +51,7 @@ import { flagSettings, readConfig, tokenSettings } from "./lib/project-modules.m
 import { gateProblems } from "./lib/suppressions.mjs";
 
 /** The rubric rules this check decides, so it prunes only its own suppressions. */
-export const RULES = ["format/dtcg-valid", "tiers/palette-literal", "tiers/role-aliases-palette", "tiers/derived-rule-recorded", "format/themes-complete", "tiers/styles-alias-foundation"];
+export const RULES = ["format/dtcg-valid", "tiers/palette-literal", "tiers/role-aliases-palette", "tiers/derived-rule-recorded", "format/themes-complete", "tiers/styles-alias-foundation", "docs/token-descriptions"];
 
 /**
  * The derived rule a token records, undefined when it has none, or a string saying why the rule is malformed.
@@ -165,6 +169,35 @@ export function tierProblems(contexts, settings, derive = derivedHex) {
   return problems;
 }
 
+/**
+ * Every role without its definition, and every token outside the palette whose definition differs between contexts,
+ * one sentence each; and how many roles have one. A role names a use, so it has a definition to give; a palette entry
+ * or a scale step (`spacing.4`) names a place, and may have none. A token one context lacks is format/themes-complete's.
+ * @param {Record<string, Record<string, any>>} contexts context name → resolved tokens
+ * @param {{ palette: string, roles: string }} settings
+ */
+export function descriptionProblems(contexts, settings) {
+  const names = Object.keys(contexts);
+  const ids = [...new Set(names.flatMap((context) => Object.keys(contexts[context])))].filter((id) => id.split(".")[0] !== settings.palette).sort();
+  const problems = [];
+  let defined = 0;
+  for (const id of ids) {
+    const texts = names.filter((context) => contexts[context][id]).map((context) => [context, typeof contexts[context][id].$description === "string" ? contexts[context][id].$description.trim() : ""]);
+    const distinct = [...new Set(texts.map(([, text]) => text))];
+    const role = id.split(".")[0] === settings.roles;
+    if (distinct.every((text) => text === "")) {
+      if (role) problems.push(`docs/token-descriptions: ${id} has no $description; a role carries its definition, what it is and when it is used, and the rules document does not restate it`);
+      continue;
+    }
+    if (role) defined += 1;
+    if (distinct.length > 1) {
+      const by = distinct.map((text) => `${texts.filter(([, own]) => own === text).map(([context]) => context).join(", ")}: ${text === "" ? "none" : JSON.stringify(text.length > 80 ? `${text.slice(0, 77)}...` : text)}`);
+      problems.push(`docs/token-descriptions: ${id}: its $description differs across contexts (${by.join("; ")}); a token means the same in every context, so its definition is one text`);
+    }
+  }
+  return { problems, defined, roles: ids.filter((id) => id.split(".")[0] === settings.roles).length, checked: ids.length };
+}
+
 /** The top-level groups the tokens have, in the order they appear. */
 export function topGroups(tokens) {
   return [...new Set(Object.keys(tokens).map((id) => id.split(".")[0]))];
@@ -222,16 +255,17 @@ function main(argv) {
   const { contexts, problems: formatProblems } = readProjectTokens(root, settings);
   const names = Object.keys(contexts);
   const groups = names.length > 0 ? groupProblems(contexts, settings) : { problems: [], counts: { palette: 0, roles: 0, styles: 0 } };
-  const found = [...formatProblems, ...groups.problems, ...(groups.counts.roles > 0 ? tierProblems(contexts, settings) : [])];
+  const definitions = descriptionProblems(contexts, settings);
+  const found = [...formatProblems, ...groups.problems, ...(groups.counts.roles > 0 ? tierProblems(contexts, settings) : []), ...definitions.problems];
   const { failing: problems, suppressed, notes: suppressionNotes } = gateProblems(root, argv, found, { contexts: names, rules: RULES });
   for (const note of suppressionNotes) console.error(`note: ${note}`);
   const { palette, roles, styles } = groups.counts;
-  const checked = `checked ${palette} palette entries (${settings.palette}), ${roles} roles (${settings.roles}) and ${styles} text styles (${settings.typography}) in ${names.join(", ") || "no context"}`;
+  const checked = `checked ${palette} palette entries (${settings.palette}), ${roles} roles (${settings.roles}) and ${styles} text styles (${settings.typography}), and the definitions of ${definitions.checked} tokens outside the palette (${definitions.defined} of ${definitions.roles} roles have one), in ${names.join(", ") || "no context"}`;
   if (problems.length > 0) {
     console.error(`The tokens break the rules:\n${problems.map((problem) => `  - ${problem}`).join("\n")}\ncheck-tokens: ${checked}`);
     return 1;
   }
-  console.log(`check-tokens: ${checked}; ${suppressed.length > 0 ? `${suppressed.length} known problems are suppressed (design-system/suppressions.json), and nothing else fails` : "the format and tier rules hold"}`);
+  console.log(`check-tokens: ${checked}; ${suppressed.length > 0 ? `${suppressed.length} known problems are suppressed (design-system/suppressions.json), and nothing else fails` : "the format, tier and definition rules hold"}`);
   return 0;
 }
 

@@ -223,7 +223,7 @@ Each rule block has five fields:
 
 ### `docs/rules-document-exists`
 
-- **What:** the project has one rules document that explains the tokens: what each role means, when it is used, and which roles each component reads. `DESIGN.md` is the recommended form. Another document qualifies when it does that job (decisions, The rules document).
+- **What:** the project has one rules document that holds the rules for using the tokens: which roles go together, which roles each component reads, and why. A token's definition is on the token (`docs/token-descriptions`). `DESIGN.md` is the recommended form. Another document qualifies when it does that job (decisions, The rules document).
 - **Why:** principles 1 and 11. Without it, no rule has a home and no agent can tell a role's use from its value.
 - **Check (core):** read the scan's `rulesDocument` and every entry of `rulesDocumentCandidates` before deciding. A README section or a Storybook page that lists tokens without their rules does not qualify.
 - **Gate:** review.
@@ -270,11 +270,14 @@ Each rule block has five fields:
 
 ### `docs/token-descriptions`
 
-- **What:** roles and derived tokens carry a `$description` that states their use or rule.
-- **Why:** the description travels with the token into every tool.
-- **Check (core):** count roles without `$description`.
-- **Gate:** the build tool's description lint (Terrazzo: `core/descriptions`, scoped to roles).
-- **Default:** `info` for roles, `warning` for derived tokens.
+- **What:** every role carries its definition, what it is and when it is used, in `$description`; any token's definition is one text in every context; and the rules document does not restate it. A derived token's `$description` also states its rule in words (principles 5).
+- **Why:** principles 1 and 3; decisions, The design source. The definition travels with the token into every tool, Figma included, and a second copy drifts.
+- **Check (core):**
+  - `scripts/check-tokens.mjs` names each role with no definition, and each token whose definition differs between contexts;
+  - `scripts/definitions.mjs` lists the definitions the rules document restates (a table row or a list item that gives a token id and prose about it), and whether each says what the token says. A table that pairs ids is a rule, not a restatement;
+  - the restatements are one finding, at the rules document, with the ids and lines as evidence and the counts (as the token says, differently, where the token has none) in the excerpt.
+- **Gate:** token check (core) for the tokens. The rules document is a review item.
+- **Default:** `warning`.
 
 ### `docs/current`
 

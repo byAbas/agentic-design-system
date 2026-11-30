@@ -70,7 +70,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/figma-propose.mjs <folder> --root .
 ```
 
 It compares each variable of each exported mode three ways: the last export, Figma, and the tokens now (exported in memory). It lists:
-- **Changed, added or removed in Figma:** the proposal. An alias that now points to another palette entry is a role re-pointed; a palette value that changed is a palette change.
+- **Changed, added or removed in Figma:** the proposal. An alias that now points to another palette entry is a role re-pointed; a palette value that changed is a palette change. A description that changed is the token's definition, proposed once for every context (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, The design source).
 - **Changed, added or removed in the tokens:** Figma is behind. Nothing to propose; say that an export would bring Figma up to date, after this proposal is settled.
 - **Conflicts:** both changed, apart. Show both values and ask which wins.
 - **Not compared:** files that match no collection, are not JSON, or break the DTCG 2025.10 schema, each with why. Figma's string variables (`$type: "string"`, a font family) are outside DTCG: the script names how many, and compares them as text.

@@ -12,16 +12,6 @@ What the plugin should do next, and why. Each item names the project run that sh
 
 - **Visual verification for migrations.** The ispanviza-web batch captured computed styles (colour, background, border, shadow, font size, line height, weight, max-width) of every element on every route at two widths, plus screenshots and interaction states, before and after, and stopped on any difference. Make this the default proof for a batch that must not change rendering, run from the session scratchpad, never added to the project. Diff the pre-rendered HTML too: on ispanviza-web every screenshot was identical while two routes lost a CTA link from the server HTML (the browser added it back), which only the HTML diff showed. And check the base build on its own: a comparison of two builds cannot see a fault both share.
 
-## The design source
-
-The design source (Figma later) exports the tokens: a token carries its value and its definition (`$description`), and the rules document holds only the rules for using them.
-
-- Principle 1 and decisions, "The rules document".
-- Rubric wording for `docs/rules-document-exists` and `docs/token-descriptions`.
-- Setup skeletons with definitions in the tokens.
-- A fix batch that moves definitions from the rules document into the tokens.
-- Conventions, "The design source".
-
 ## Figma
 
 The first way shipped in 0.13.0: `figma-export` writes Figma's native import files, and `figma-propose` turns a designer's export into a proposal. The second, `figma-propose` reading Figma through its MCP server, shipped in 0.14.0.

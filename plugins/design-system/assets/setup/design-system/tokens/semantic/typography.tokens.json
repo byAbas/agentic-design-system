@@ -1,5 +1,5 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Text styles. fontFamily and fontWeight alias font.*; lineHeight is a ratio (conventions.md; profile, Pitfalls).",
+  "$description": "Text styles. fontFamily and fontWeight alias font.*; lineHeight is a ratio (conventions.md; profile, Pitfalls). Each token's $description is its definition: what it is and when it is used, one text in every context, never its value.",
   "typography": { "$type": "typography" }
 }

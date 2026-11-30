@@ -165,7 +165,7 @@ Sources:
 
 **Choice:** `DESIGN.md` in the Google design.md format:
 - the front matter holds only the document's identity, an `imports:` path to the tokens (the resolver, or the token entry file), and the `components:` contract, where each property names a token id (`{colors.primary}`);
-- the prose explains meaning, use and reasons, and cites token ids, never values.
+- the prose explains use and reasons (which roles go together, which roles a component reads, why), and cites token ids, never values. A token's definition is on the token (The design source), and the prose does not restate it.
 
 **Why:**
 - The format pairs a machine-readable contract with prose an agent reads.
@@ -180,6 +180,20 @@ Sources:
 - https://github.com/google-labs-code/design.md/issues/28
 
 **Alpha:** the format and its CLI are pre-1.0. Confirm commands and front matter keys in the installed version.
+
+## The design source
+
+**Choice:** a token's definition, what it is and when it is used, is its DTCG `$description`, one text in every context. The rules document cites the token and holds the rules for using it, never a copy of its definition.
+- **Who writes it:** an agent drafts it, from the token's name and use; a person approves it. `setup` lists every definition in its plan, and `fix` lists each one it sets.
+- **From Figma:** a designer may write or change it as the variable's description. `figma-propose` brings that as a proposal, like a value, and a person decides.
+
+**Why:**
+- **Two copies drift** (principles 1). In euaijobs on 2026-11-30, the rules document restated 72 token definitions; 3 said what the token said, and 69 did not. Four colour roles had a different definition in light than in dark.
+- **The definition travels with the token:** into Figma (`figma-export` writes it as the variable's description), into the build's output and into any tool that reads DTCG. A table in the rules document reaches none of them.
+- **It can be checked:** a token without a definition, or with two, is found by a script (`check-tokens.mjs`); a Markdown table is checked by review only.
+- **It cannot live in a file of its own:** the resolver replaces a token whole when two sets name it (Resolver §6.2; `lib/dtcg.mjs`, `mergeTokens`), so a definition written apart from the value is lost. In a project with contexts, each context's file carries the same text.
+
+**What stays in the rules document:** the reasons, the pairings, the contract, and anything longer than a definition: why a role exists, what was tried before.
 
 ## Naming
 

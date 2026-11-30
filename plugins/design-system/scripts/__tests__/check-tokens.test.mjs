@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { derivedRuleOf, groupProblems, readProjectTokens, tierProblems } from "../check-tokens.mjs";
+import { derivedRuleOf, descriptionProblems, groupProblems, readProjectTokens, tierProblems } from "../check-tokens.mjs";
+import { problemKey } from "../lib/suppressions.mjs";
 import { flagSettings, readConfig, tokenSettings } from "../lib/project-modules.mjs";
 import { TOKEN_DEFAULTS } from "../lib/project-modules.mjs";
 
@@ -226,5 +227,34 @@ describe("settings", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("descriptionProblems", () => {
+  const token = (description) => ({ $type: "color", $value: "#000000", ...(description === undefined ? {} : { $description: description }) });
+  const settings = { palette: "palette", roles: "colors" };
+
+  it("passes roles that carry one definition in every context, and asks none of the palette or a scale step", () => {
+    const contexts = { light: { "palette.gray-1": token(), "spacing.4": token(), "colors.canvas": token("The page background.") }, dark: { "palette.gray-1": token(), "spacing.4": token(), "colors.canvas": token(" The page background. ") } };
+    assert.deepEqual(descriptionProblems(contexts, settings), { problems: [], defined: 1, roles: 1, checked: 2 });
+  });
+
+  it("names a role with no definition, and any token whose definition differs between contexts", () => {
+    const contexts = {
+      light: { "colors.canvas": token(), "colors.surface": token("Subtle panels on the canvas."), "spacing.md": token("The gap between a card's parts.") },
+      dark: { "colors.canvas": token(""), "colors.surface": token("Panels and cards on the canvas."), "spacing.md": token("The gap between parts of a card.") },
+    };
+    const { problems, defined, checked } = descriptionProblems(contexts, settings);
+    assert.deepEqual(problems, [
+      "docs/token-descriptions: colors.canvas has no $description; a role carries its definition, what it is and when it is used, and the rules document does not restate it",
+      'docs/token-descriptions: colors.surface: its $description differs across contexts (light: "Subtle panels on the canvas."; dark: "Panels and cards on the canvas."); a token means the same in every context, so its definition is one text',
+      `docs/token-descriptions: spacing.md: its $description differs across contexts (light: "The gap between a card's parts."; dark: "The gap between parts of a card."); a token means the same in every context, so its definition is one text`,
+    ]);
+    assert.deepEqual({ defined, checked }, { defined: 1, checked: 3 });
+  });
+
+  it("gives each problem a suppression key by its token id", () => {
+    const contexts = { light: { "colors.surface": token("a") }, dark: { "colors.surface": token("b") } };
+    assert.equal(problemKey(descriptionProblems(contexts, settings).problems[0], ["light", "dark"]), "docs/token-descriptions@colors.surface");
   });
 });

@@ -4,9 +4,9 @@
 
 ## 1. One source per fact
 
-Values live in token files, written as W3C Design Tokens (DTCG). Rules live in a rules document (`DESIGN.md`): what each token means, when it is used, which roles each component reads, and why. The rules document holds no values. Code holds only wiring: how the build reads the tokens and exposes them. Any other file that states a value is a second source, and two sources drift.
+Values and definitions live in token files, written as W3C Design Tokens (DTCG): a token's `$value` is its value, and its `$description` is its definition, what it is and when it is used. Rules live in a rules document (`DESIGN.md`): which roles go together, which roles each component reads, and why. The rules document holds no values and does not restate a definition; it cites token ids. Code holds only wiring: how the build reads the tokens and exposes them. Any other file that states a value or a definition is a second source, and two sources drift.
 
-Checked by: `docs/rules-hold-no-values`, `tiers/no-literal-in-code`, `format/single-source-build`.
+Checked by: `docs/rules-hold-no-values`, `docs/token-descriptions`, `tiers/no-literal-in-code`, `format/single-source-build`.
 
 ## 2. Three tiers
 
@@ -20,9 +20,9 @@ Checked by: `tiers/palette-literal`, `tiers/role-aliases-palette`, `tiers/no-pri
 
 ## 3. A role keeps its meaning in every theme
 
-A theme changes which palette entry a role points to, never what the role means. Every theme defines the same roles. The dark value is chosen to keep the meaning, not by inverting the light one.
+A theme changes which palette entry a role points to, never what the role means. Every theme defines the same roles, each with one definition, the same text in every theme. The dark value is chosen to keep the meaning, not by inverting the light one.
 
-Checked by: `format/themes-complete`.
+Checked by: `format/themes-complete`, `docs/token-descriptions`.
 
 ## 4. A missing value becomes a token
 
@@ -62,6 +62,6 @@ Before writing a check, look for a tool of the standard that already does it: th
 
 Tools in this space change quickly. Every API, command and option is confirmed in the official documentation of the version the project has installed (for a new project, the latest stable version) before it is used. When the documentation and this plugin disagree, the documentation wins and the difference is reported.
 
-## 11. Rules document first
+## 11. Definitions and rules first
 
-A new visual element is written into the rules document first (which roles it reads, and why), then the tokens it needs, then the code.
+A new visual element starts with its decisions: the definition of each token it adds, and in the rules document which roles it reads and why. An agent may draft a definition; a person approves it. Then the tokens' values, then the code.
