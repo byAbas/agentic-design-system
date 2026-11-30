@@ -1,5 +1,6 @@
-// Two ESLint rules that hold code to the design tokens in a Tailwind CSS v4
-// project whose theme Terrazzo generates (references/profiles/terrazzo-tailwind-v4.md):
+// Three ESLint rules that hold code to the design tokens and the design system's
+// components in a Tailwind CSS v4 project whose theme Terrazzo generates
+// (references/profiles/terrazzo-tailwind-v4.md):
 //
 // - `design-system/token-classes` (tiers/no-primitive-in-code, tiers/no-literal-in-code):
 //   a utility Tailwind builds from a theme namespace (colour, text style, line
@@ -15,6 +16,14 @@
 //   an SVG or HTML element (`fill="red"`), or a declaration in a string
 //   (`color: red;`). A word alone is not a colour: `"red"` as a variant name or
 //   in prose is left alone.
+// - `design-system/use-primitives` (tiers/components-reused): an interactive
+//   element the design system's primitives draw (`<button>`, `<input>`,
+//   `<select>`, `<textarea>`, `<dialog>` by default) is drawn only inside them,
+//   the folders `primitives.paths` in design-system/gates.json names; anywhere
+//   else, the message names the primitives that draw it. A hidden input is not
+//   drawn. Without `primitives` in the config the rule checks nothing, so it is
+//   the project's registry, not a ban on an element (references/conventions.md,
+//   Primitives). JSX only: a Vue or Svelte template is not read.
 //
 // Both rules read CSS too, through ESLint's CSS language (@eslint/css): in a
 // stylesheet, `no-raw-color` checks every declaration's value, a custom
@@ -33,13 +42,14 @@
 // Known limitation: a class list assembled at runtime from non-literal parts,
 // or held in a variable, is checked only where it is literal.
 //
-// Usage in eslint.config.mjs, strict for agents and CI, with the exemptions of
-// design-system/gates.json (artwork, email HTML) turned off where they apply:
+// Usage in eslint.config.mjs, strict for agents and CI, with the primitives of
+// design-system/gates.json and its exemptions (artwork, email HTML) turned off
+// where they apply:
 //   import { readFileSync } from "node:fs";
-//   import { designSystemPlugin, exemptionConfigs } from "./eslint-token-rules.mjs";
+//   import { designSystemPlugin, exemptionConfigs, primitivesConfigs } from "./eslint-token-rules.mjs";
 //   const strict = process.env.DESIGN_LINT_STRICT === "1" || process.env.CI === "true";
 //   const gates = JSON.parse(readFileSync("design-system/gates.json", "utf8"));
-//   export default [designSystemPlugin.configs[strict ? "strict" : "recommended"], ...exemptionConfigs(gates)];
+//   export default [designSystemPlugin.configs[strict ? "strict" : "recommended"], ...primitivesConfigs(gates, strict), ...exemptionConfigs(gates)];
 // and for stylesheets, with the project's @eslint/css (and tailwind-csstree for Tailwind's syntax):
 //   import css from "@eslint/css";
 //   import { tailwind4 } from "tailwind-csstree";
@@ -56,8 +66,8 @@
 //     palette: "palette", helpers: ["cn", "clsx", "cx", "cva", "tv", "twMerge", "twJoin"] }
 // No dependencies beyond ESLint itself.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 
 const DEFAULTS = {
   theme: ["src/styles/theme.generated.css"],
@@ -507,10 +517,178 @@ export const noRawColor = {
   },
 };
 
-const rules = { "token-classes": tokenClasses, "no-raw-color": noRawColor };
+// ---------- use-primitives: an interactive element is drawn through the system's primitives ----------
+
+/** The elements a design system's primitives usually own, when `primitives.elements` names none. */
+export const PRIMITIVE_ELEMENTS = ["button", "input", "select", "textarea", "dialog"];
+const PRIMITIVE_FILE = /\.(tsx|jsx)$/;
+const NOT_A_PRIMITIVE = /(^|[\\/])(__tests__|__mocks__)[\\/]|\.(test|spec|stories)\.[cm]?[jt]sx?$/;
+
+/**
+ * (A copy of the harness core's, held to it by scripts/lib/__tests__/glob.test.mjs: this file is copied into a
+ * project alone.) A glob as a regular expression over a relative, forward-slash path:
+ * `**` spans folders, `*` and `?` stay within one, `{a,b}` is either.
+ * @param {string} glob
+ */
+export function globToRegExp(glob) {
+  let pattern = "";
+  for (let i = 0; i < glob.length; i++) {
+    const char = glob[i];
+    if (char === "*" && glob[i + 1] === "*") {
+      // `**/` matches zero or more folders; a trailing `**` matches the rest.
+      if (glob[i + 2] === "/") {
+        pattern += "(?:.*/)?";
+        i += 2;
+      } else {
+        pattern += ".*";
+        i += 1;
+      }
+    } else if (char === "*") pattern += "[^/]*";
+    else if (char === "?") pattern += "[^/]";
+    else if (char === "{") {
+      const close = glob.indexOf("}", i);
+      if (close === -1) pattern += "\\{";
+      else {
+        pattern += `(?:${glob.slice(i + 1, close).split(",").map((option) => option.replace(/[.+^$()|[\]\\]/g, "\\$&")).join("|")})`;
+        i = close;
+      }
+    } else pattern += char.replace(/[.+^$()|[\]\\{}]/g, "\\$&");
+  }
+  return new RegExp(`^${pattern}$`);
+}
+
+/** True when `file` (relative, forward slashes) matches any of the globs. */
+export function matchesAny(file, globs = []) {
+  return globs.some((glob) => globToRegExp(glob).test(file));
+}
+
+/** The folder a glob names before its first wildcard: `components/ui/**` → `components/ui`. */
+export function globFolder(glob) {
+  const head = glob.split("/").findIndex((part) => /[*?[{]/.test(part));
+  return (head === -1 ? glob : glob.split("/").slice(0, head).join("/")).replace(/\/+$/, "");
+}
+
+/** A component file's name: its file's, an `index` file its folder's (`Button/index.tsx` → `Button`). */
+export function componentName(file) {
+  const base = basename(file).split(".")[0];
+  return base === "index" ? basename(dirname(file)) : base;
+}
+
+/** A test of whether a text draws `element` in JSX: `<button` followed by a space, `>`, `/` or a line end. */
+export const drawsElement = (element) => new RegExp(`<${element}(?=[\\s>/]|$)`, "m");
+
+/**
+ * Which primitives draw each element: the component files under the primitives' folders whose text draws it, or whose
+ * name ends with the element's (`IconButton`, `TextInput`), since a polymorphic primitive (`const Comp = asChild ? Slot
+ * : "button"`, a headless library's `<HeadlessButton>`) draws it without writing the tag. By name, in name order.
+ * `files` are the folders' files, relative, with their text.
+ * @param {{ path: string, text: string }[]} files
+ * @param {string[]} elements
+ * @returns {Record<string, string[]>}
+ */
+export function primitivesDrawing(files, elements) {
+  const owners = Object.fromEntries(elements.map((element) => [element, new Set()]));
+  for (const { path, text } of files) {
+    if (!PRIMITIVE_FILE.test(path) || NOT_A_PRIMITIVE.test(path)) continue;
+    const name = componentName(path);
+    for (const element of elements) if (drawsElement(element).test(text) || name.toLowerCase().endsWith(element)) owners[element].add(name);
+  }
+  return Object.fromEntries(Object.entries(owners).map(([element, names]) => [element, [...names].sort()]));
+}
+
+const primitiveCache = new Map();
+
+/** The primitives the globs `paths` hold in the project at `cwd`, read once per process. */
+function loadPrimitives(cwd, paths, elements) {
+  const folders = [...new Set(paths.map(globFolder))];
+  const key = JSON.stringify([cwd, paths, elements]);
+  if (primitiveCache.has(key)) return primitiveCache.get(key);
+  const files = [];
+  const walk = (dir) => {
+    let entries = [];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules") walk(path);
+      } else if (entry.isFile() && PRIMITIVE_FILE.test(entry.name)) {
+        const file = relative(cwd, path).split("\\").join("/");
+        if (matchesAny(file, paths)) files.push({ path: file, text: readFileSync(path, "utf8") });
+      }
+    }
+  };
+  for (const folder of folders) if (existsSync(join(cwd, folder))) walk(join(cwd, folder));
+  const owners = primitivesDrawing(files, elements);
+  primitiveCache.set(key, owners);
+  return owners;
+}
+
+const PRIMITIVE_MESSAGES = {
+  drawnByHand:
+    "`<{{element}}>` is drawn here by hand, outside the design system's primitives ({{folders}}). Use {{owners}}. If none fits, the pattern is a primitive the system is missing: add it there, with its contract key. If this is not one of the system's controls, record why (an exemption in design-system/gates.json, or `eslint-disable-next-line design-system/use-primitives -- <reason>`).",
+};
+
+/** The attribute `name`'s literal value on a JSX opening element, or undefined. */
+function literalAttribute(node, name) {
+  const attribute = node.attributes.find((item) => item.type === "JSXAttribute" && item.name?.name === name);
+  return attribute?.value?.type === "Literal" ? attribute.value.value : undefined;
+}
+
+/** @type {import("eslint").Rule.RuleModule} */
+export const usePrimitives = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "An interactive element is drawn through the design system's primitives" },
+    messages: PRIMITIVE_MESSAGES,
+    schema: [{ type: "object", properties: { paths: { type: "array", items: { type: "string" } }, elements: { type: "array", items: { type: "string" } } }, additionalProperties: false }],
+  },
+  create(context) {
+    const options = context.options[0];
+    if (!options?.paths?.length || TEST_FILE.test(context.filename) || NOT_A_PRIMITIVE.test(context.filename)) return {};
+    const elements = options.elements ?? PRIMITIVE_ELEMENTS;
+    let owners;
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type !== "JSXIdentifier" || !elements.includes(node.name.name)) return;
+        const element = node.name.name;
+        if (element === "input" && literalAttribute(node, "type") === "hidden") return;
+        owners ??= loadPrimitives(context.cwd, options.paths, elements);
+        const names = owners[element] ?? [];
+        context.report({
+          node,
+          messageId: "drawnByHand",
+          data: { element, folders: options.paths.join(", "), owners: names.length > 0 ? names.map((name) => `\`${name}\``).join(", ") : `the primitive that draws it (none does yet: add one under ${globFolder(options.paths[0])})` },
+        });
+      },
+    };
+  },
+};
+
+/**
+ * Flat-config entries for `use-primitives` from design-system/gates.json's `primitives`: the rule on for every file
+ * with the globs it reads the primitives from, and off inside them, where the elements are drawn. None without
+ * `primitives`.
+ * @param {{ primitives?: { paths?: string[], elements?: string[] } }} gates the parsed gates config
+ * @param {boolean} strict an error for agents and CI, a warning for a person
+ */
+export function primitivesConfigs(gates, strict = false) {
+  const primitives = gates?.primitives;
+  if (!Array.isArray(primitives?.paths) || primitives.paths.length === 0) return [];
+  const options = { paths: primitives.paths, ...(Array.isArray(primitives.elements) ? { elements: primitives.elements } : {}) };
+  return [
+    { name: "design-system/primitives", plugins: { "design-system": designSystemPlugin }, rules: { "design-system/use-primitives": [strict ? "error" : "warn", options] } },
+    { name: "design-system/primitives: where they are drawn", files: primitives.paths, rules: { "design-system/use-primitives": "off" } },
+  ];
+}
+
+const rules = { "token-classes": tokenClasses, "no-raw-color": noRawColor, "use-primitives": usePrimitives };
 
 /** The ESLint rules that hold each rubric rule, for an exemption that names rules. */
-const RULES_FOR = { "tiers/no-literal-in-code": ["token-classes", "no-raw-color"], "tiers/no-primitive-in-code": ["token-classes"] };
+const RULES_FOR = { "tiers/no-literal-in-code": ["token-classes", "no-raw-color"], "tiers/no-primitive-in-code": ["token-classes"], "tiers/components-reused": ["use-primitives"] };
 
 /**
  * Flat-config entries that turn this plugin's rules off for the paths design-system/gates.json exempts: every rule
@@ -527,7 +705,8 @@ export function exemptionConfigs(gates) {
     })
     .filter(Boolean);
 }
-const at = (severity) => Object.fromEntries(Object.keys(rules).map((name) => [`design-system/${name}`, severity]));
+// use-primitives needs its folders, which only primitivesConfigs gives, so the presets leave it out.
+const at = (severity) => Object.fromEntries(Object.keys(rules).filter((name) => name !== "use-primitives").map((name) => [`design-system/${name}`, severity]));
 
 /** The rules as an ESLint plugin, with `recommended` (warn, for a person) and `strict` (error, for agents and CI). */
 export const designSystemPlugin = { meta: { name: "design-system" }, rules, configs: {} };

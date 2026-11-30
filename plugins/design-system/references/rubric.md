@@ -9,7 +9,7 @@ The rubric has four parts. Each gets one status in the report:
 | Part | Question |
 |---|---|
 | `naming` | Are tokens named for their purpose, the same way everywhere? |
-| `tiers` | Does each value live in its tier, and does code read only roles? |
+| `tiers` | Does each value live in its tier, does code read only roles, and does it draw the system's own components? |
 | `format` | Can tools read the tokens, and is every output built from them? |
 | `docs` | Does the rules document explain the tokens, stay current, and hold no values? |
 
@@ -156,6 +156,20 @@ Each rule block has five fields:
   - flag each component file that reads colour roles and has no key: a key starts with the file's name in kebab-case (`conventions.md`, The contract), pages included. The rules-contract check computes this; without it, compute it the same way.
 - **Gate:** rules-contract check (core).
 - **Default:** `error`.
+
+### `tiers/components-reused`
+
+- **What:** an interactive element the design system's primitives draw (`<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>`, or the elements the project names) is drawn through them. Drawn by hand outside the primitives' folders, it is a second version of a component; drawn the same way in two places, it is a primitive the system is missing.
+- **Why:** principles 2; conventions, Primitives. An agent that cannot find a component draws its own, and the next one copies it.
+- **Check (core):**
+  - read the scan's `primitives`: the folders (from `primitives` in `design-system/gates.json`, or the `ui` folders, `inferred`), the primitives that draw each element, the files outside that draw it by hand, and the class lists two or more of them share;
+  - read each place. Report it when a primitive fits, and once, as a missing primitive, when the same pattern is drawn in two or more places that no primitive covers (the shared class list in the excerpt, the other places as evidence). A control the system does not have and needs once is not a finding: its `fix` says to record why (an exemption, or a reason on the line);
+  - an inferred folder that holds feature components beside the primitives (`components/ui/ContactForm`) is said in the part's summary, so the person names the folders;
+  - group as report.md says.
+- **Gate:** code lint (profile): `design-system/use-primitives`, with `primitives` in `design-system/gates.json`. JSX only.
+  - The gate is `missing` while `design-system/gates.json` names no `primitives` (the scan's `primitives.configured` is `null`), even with the lint installed: without its folders the rule checks nothing, and the session start names no primitives. It is `partial` when `primitives` is named but the lint config does not load it (`primitivesConfigs`).
+  - A project with no primitives records it as an exemption for `tiers/components-reused` on `**`, with its reason. The gate stays `missing`, its `does` quotes the reason, and its findings are `out-of-scope`; `harness` does not ask again.
+- **Default:** `warning`.
 
 ### `tiers/contrast-pairs`
 

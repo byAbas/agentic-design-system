@@ -89,13 +89,14 @@ While a skill of this plugin is in use, a hook keeps its searches inside the pro
 
 | Hook | When | What it can do |
 |---|---|---|
+| `context-on-start` | When a session starts | Tells the agent the gates are on, where the rules are, and which primitives draw each interactive element |
 | `protect-generated` | Before an Edit or Write | Denies an edit to a generated output |
 | `check-on-edit` | After an Edit or Write | Lints the file, or runs the token checks after a token or rules edit, and reports a failure to the agent |
 | `check-after-bash` | After a Bash command | The same checks on the files the command changed, from Claude Code's changed-file list (v2.1.269 or later); a generated output changed by hand fails the staleness check |
 | `guard-commit` | Before an agent's `git commit` | Runs the commit gates and refuses the commit when one fails |
-| `summary-on-stop` | When the agent ends a turn | Tells the person what the gates caught in it: how many times, how many files were fixed, which are still open |
+| `summary-on-stop` | When the agent ends a turn | Holds the turn once while a file the agent changed still fails, then tells the person what the gates caught: how many times, how many files were fixed, which are still open |
 
-A hook that runs after the tool reports; it cannot undo the write. The commit gates, for an agent, a person and CI, are what enforce.
+A hook that runs after the tool reports; it cannot undo the write. What stops an agent is the end of its turn, which waits for the fix, and the commit gates, for an agent, a person and CI.
 
 A catch has two readers. The agent gets the whole message, which starts with one sentence: `Design-system gate caught <files>: <rule ids>.` The person gets that sentence, and every catch and fix is one line in `design-system/gate-log.jsonl`, whoever was caught: an agent's hook, the git hook, or a person at the command line. `node design-system/harness/run-gates.mjs summary` reports them (`references/conventions.md`, What a catch says, and the gate log).
 

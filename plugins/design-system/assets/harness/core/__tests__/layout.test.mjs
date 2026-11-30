@@ -17,7 +17,7 @@ describe("the harness layout", () => {
     assert.match(read("design-system.yml"), /run: node design-system\/harness\/run-gates\.mjs before-commit/);
     const hooks = JSON.parse(read("settings.hooks.json", claudeCode)).hooks;
     const commands = Object.values(hooks).flat().flatMap((entry) => entry.hooks.map((hook) => hook.command));
-    assert.equal(commands.length, 5);
+    assert.equal(commands.length, 6);
     for (const command of commands) assert.match(command, /^"\$CLAUDE_PROJECT_DIR"\/design-system\/harness\/with-node\.sh \.claude\/hooks\/design-system\/[a-z-]+\.mjs$/);
   });
 
@@ -29,8 +29,11 @@ describe("the harness layout", () => {
       assert.doesNotMatch(text, /matchesAny|runAll|process\.exit|spawnSync/, file);
     }
     const summary = read("summary-on-stop.mjs", claudeCode);
-    assert.match(summary, /import \{ readGates, summarize \} from "\.\.\/\.\.\/\.\.\/design-system\/harness\/gates\.mjs"/);
+    assert.match(summary, /import \{ readGates, summarize, turnEndReason \} from "\.\.\/\.\.\/\.\.\/design-system\/harness\/gates\.mjs"/);
     assert.doesNotMatch(summary, /readLog|openCatches|process\.exit|readFileSync/);
+    const start = read("context-on-start.mjs", claudeCode);
+    assert.match(start, /import \{ readGates, sessionContext \} from "\.\.\/\.\.\/\.\.\/design-system\/harness\/gates\.mjs"/);
+    assert.doesNotMatch(start, /readLog|readdirSync|process\.exit|readFileSync/);
   });
 
   it("keeps the gate log out of git: the core names one file, and never writes it in CI", () => {

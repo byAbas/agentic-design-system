@@ -85,6 +85,12 @@ Present the plan and wait for approval. Use plan mode when the session offers it
 - **Its own batch.** It changes no value and no contract key, and in code only comments, so it is never folded into a batch that changes more.
 - **Proof.** After it, the checks report the same problems as before it, and every path the Components section lists names a file.
 
+**Primitives.** For `tiers/components-reused` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Primitives):
+- **A primitive fits:** replace the hand-drawn element with it. Read the primitive's props and its contract keys to choose the variant; keep the element's behaviour (its handler, its label, its type).
+- **A primitive is missing:** the places that draw the same pattern get one new primitive under the primitives' folders, with its contract key and its description file, and each place uses it. The plan names the new primitive and its variants for approval.
+- **A control the system does not have:** propose its reason as an exemption or a line comment; recording it is the person's decision.
+- **Rendering.** It must not change what a page shows: plan it as a batch that must not change rendering.
+
 **Definitions onto the tokens.** For `docs/token-descriptions` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, The design source):
 - **Plan.** Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/definitions.mjs` from the project root. It writes nothing. It lists each definition the rules document restates as the same as the token's, different, or one the token does not have; the tokens whose definition differs between contexts; and those with none.
 - **The person chooses the text.** Where the two differ, show both and ask which holds: the token's, the document's, or a new one you draft. A definition says what the token is and when it is used, never its value ("white in light" is a value). Where the token has none, the document's text is the proposal; where neither has one, you draft it. Each is approved by the person, by id.

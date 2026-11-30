@@ -8,8 +8,8 @@
 // project edits. No dependencies, Node 20 or later.
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 export const CONFIG_FILES = ["design-system/gates.json", "design-tokens.gates.json"];
 export const CONFIG_FILE = CONFIG_FILES[0];
@@ -83,6 +83,8 @@ export function gatesProblems(config) {
   }
   if ((c.sources?.length ?? 0) > 0 && (c.onSourceEdit?.length ?? 0) === 0) problems.push("sources is set but onSourceEdit runs nothing");
   if (c.log !== undefined && typeof c.log !== "boolean") problems.push(`log must be true or false: false stops the gates writing ${LOG_FILE}`);
+  if (c.turnEnd !== undefined && !["hold", "report"].includes(c.turnEnd)) problems.push('turnEnd must be "hold" (an agent\'s turn does not end while a file it changed still fails) or "report" (the turn ends, and the person is told)');
+  if (c.primitives !== undefined && (!Array.isArray(c.primitives?.paths) || c.primitives.paths.some((path) => typeof path !== "string" || !path.trim()) || (c.primitives.elements !== undefined && (!Array.isArray(c.primitives.elements) || c.primitives.elements.some((element) => typeof element !== "string"))))) problems.push("primitives needs paths (the globs of the primitives' folders), and elements as a list of element names when it names any");
   return problems;
 }
 
@@ -323,6 +325,116 @@ export function summarize(gates, options = {}) {
   const still = openList.length > 0 ? ` Still open: ${openList.join("; ")}.` : "";
   writeEvent(gates, { stage: "summary", result: "shown" }, options);
   return `Design-system gates: ${parts.join("; ")}.${still} Log: ${LOG_FILE}`;
+}
+
+// ---------- the end of an agent's turn ----------
+
+/**
+ * The files this `session` changed that the gates caught and that still fail, each with the rules of its last catch.
+ * Each is checked again first, so a fix made outside the gates counts, and is written as fixed. A file another
+ * session caught is not this one's to fix. Empty when the log is off, since then nothing was recorded.
+ * @param {Record<string, any>} gates
+ * @returns {{ file: string, rules: string[] }[]}
+ */
+export function openInSession(gates, options = {}) {
+  const file = logPath(gates, options);
+  if (!file) return [];
+  const { session } = options;
+  const events = readLog(file);
+  const mine = events.filter((event) => event.stage === "check-files" && event.result === "caught" && (event.session ?? undefined) === (session ?? undefined));
+  const touched = [...new Set(mine.flatMap((event) => event.files ?? []))];
+  const open = openCatches(events);
+  const still = [];
+  for (const path of touched.filter((path) => open.has(path))) {
+    if (checkFiles([path], gates, options) === undefined) writeEvent(gates, { stage: "check-files", result: "fixed", files: [path] }, options);
+    else still.push({ file: path, rules: open.get(path) });
+  }
+  return still;
+}
+
+/**
+ * Why an agent's turn may not end yet: the files it changed that still fail, as the reason the agent reads, its first
+ * line written for the person. Undefined when nothing is open, or when `turnEnd` is "report". The agent fixes them, or
+ * says why one stays, and the turn may then end: the adapter holds a turn once, never twice in a row.
+ * @param {Record<string, any>} gates
+ */
+export function turnEndReason(gates, options = {}) {
+  if (gates?.turnEnd === "report") return undefined;
+  const open = openInSession(gates, options);
+  if (open.length === 0) return undefined;
+  const list = open.map(({ file, rules }) => `${file}${rules.length > 0 ? ` (${rules.join(", ")})` : ""}`);
+  return [
+    `Design-system gate holds the turn: ${list.join("; ")}.`,
+    `${open.length === 1 ? "This file" : `These ${open.length} files`}, changed in this session, still ${open.length === 1 ? "breaks" : "break"} the design-system rules. Fix ${open.length === 1 ? "it" : "them"} before ending the turn. If one must stay as it is, say which and why, so the person can record an exemption or a suppression; the turn can then end.`,
+  ].join("\n");
+}
+
+// ---------- what an agent is told when a session starts ----------
+
+/** The elements a design system's primitives usually own, when `primitives.elements` names none (as in eslint-token-rules.mjs). */
+export const PRIMITIVE_ELEMENTS = ["button", "input", "select", "textarea", "dialog"];
+
+/**
+ * Which primitives the globs `paths` hold draw each element: a component file that writes the tag, or whose name ends
+ * with the element's (`IconButton`), by name. The same reading as eslint-token-rules.mjs's `primitivesDrawing`, kept
+ * here so the core needs no profile file; a test holds the two to one answer.
+ */
+export function primitiveOwners(paths, elements = PRIMITIVE_ELEMENTS, root = process.cwd()) {
+  const owners = Object.fromEntries(elements.map((element) => [element, new Set()]));
+  const walk = (dir) => {
+    let entries = [];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules") walk(path);
+        continue;
+      }
+      if (!entry.isFile() || !/\.(tsx|jsx)$/.test(entry.name) || /(^|[\\/])(__tests__|__mocks__)[\\/]|\.(test|spec|stories)\.[cm]?[jt]sx?$/.test(path)) continue;
+      if (!matchesAny(relative(root, path).split("\\").join("/"), paths)) continue;
+      const base = basename(path).split(".")[0];
+      const name = base === "index" ? basename(dirname(path)) : base;
+      const text = readFileSync(path, "utf8");
+      for (const element of elements) if (new RegExp(`<${element}(?=[\\s>/]|$)`, "m").test(text) || name.toLowerCase().endsWith(element)) owners[element].add(name);
+    }
+  };
+  for (const folder of new Set(paths.map(globFolder))) walk(join(root, folder));
+  return Object.fromEntries(Object.entries(owners).map(([element, names]) => [element, [...names].sort()]));
+}
+
+/** The folder a glob names before its first wildcard: `components/ui/**` → `components/ui`. */
+const globFolder = (glob) => {
+  const parts = glob.split("/");
+  const head = parts.findIndex((part) => /[*?[{]/.test(part));
+  return (head === -1 ? glob : parts.slice(0, head).join("/")).replace(/\/+$/, "");
+};
+
+/**
+ * What an agent is told when a session starts, before it writes anything: that the gates are on and what they do,
+ * where the rules are, and which primitives draw each interactive element, read from the code now. Plain text.
+ * @param {Record<string, any>} gates
+ */
+export function sessionContext(gates, { root = process.cwd() } = {}) {
+  const hold = gates?.turnEnd !== "report" && gates?.log !== false;
+  const lines = [
+    `Design-system gates are on in this project (${CONFIG_FILE}): every edit is checked, a commit that breaks the rules is stopped${hold ? ", and a turn does not end while a file this session changed still breaks them" : ""}.`,
+  ];
+  const rules = gates?.tokens?.rulesDocument ?? "DESIGN.md";
+  if (existsSync(join(root, rules))) lines.push(`The rules are in ${rules}: read them before changing the interface.`);
+  const paths = gates?.primitives?.paths;
+  if (Array.isArray(paths) && paths.length > 0) {
+    const folders = [...new Set(paths.map(globFolder))];
+    const owners = primitiveOwners(paths, gates.primitives.elements ?? PRIMITIVE_ELEMENTS, root);
+    const drawn = Object.entries(owners).filter(([, names]) => names.length > 0);
+    lines.push(`Interactive elements are drawn through the design system's primitives (${folders.join(", ")}), never by hand elsewhere:`);
+    for (const [element, names] of drawn) lines.push(`- <${element}>: ${names.join(", ")}`);
+    lines.push("When none fits, say so: it is a primitive the system is missing, added there with its contract key, not one drawn by hand.");
+  }
+  return lines.join("\n");
 }
 
 /** Runs a shell command at `root`, the project's node_modules/.bin first on PATH. */

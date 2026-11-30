@@ -2,7 +2,9 @@
 // A read-only inventory of a web project's token architecture, as JSON on
 // stdout: what the audit reads first, before any judgment.
 //
-//   node scan.mjs [project-root]
+//   node scan.mjs [project-root] [--primitives <glob>]…
+//   --primitives  the primitives' folders to read the project with, in place of design-system/gates.json's,
+//                 so a choice can be seen before it is written; repeat it for several globs
 //
 // It reports:
 // - the token files, resolvers and build configs;
@@ -13,6 +15,9 @@
 //   peer ranges installed packages hold them to;
 // - the package manager the project declares, and its lock file's format;
 // - where raw colours appear in source, leaving out the paths design-system/gates.json exempts;
+// - the design system's primitives: the folders that draw its interactive elements, the
+//   primitives that draw each, where code draws one by hand outside them, and the class
+//   lists drawn the same way in two or more places;
 // - which generated outputs and gates exist.
 //
 // It changes nothing and reads nothing outside the root. It decides nothing
@@ -22,7 +27,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { drawsElement, globFolder, PRIMITIVE_ELEMENTS, primitivesDrawing } from "../assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs";
 import { contractKeys } from "./lib/contract-text.mjs";
+import { matchesAny } from "./lib/glob.mjs";
 import { exemptionsOf, isExempt, readConfig, tokenSettings } from "./lib/project-modules.mjs";
 
 /** Folders never walked: dependencies, build output, version control, earlier audits. */
@@ -222,11 +229,75 @@ export function contractFilesOf(files, code, read) {
     });
 }
 
+/** Markup that may draw an element: components and templates, without tests and stories. */
+const MARKUP = /\.(tsx|jsx|vue|svelte|astro)$/;
+const NOT_MARKUP = /(^|\/)(__tests__|__mocks__)\/|\.(test|spec|stories)\.[a-z]+$/;
+
+/** Each tag in `text` that opens `element`, up to its closing `>`, braces counted so `onClick={() => x}` stays inside. */
+export function tagsOf(text, element) {
+  const tags = [];
+  const pattern = new RegExp(drawsElement(element).source, "gm");
+  for (const match of text.matchAll(pattern)) {
+    let depth = 0;
+    let end = match.index;
+    for (; end < text.length; end += 1) {
+      const char = text[end];
+      if (char === "{") depth += 1;
+      else if (char === "}") depth -= 1;
+      else if (char === ">" && depth === 0) break;
+    }
+    tags.push(text.slice(match.index, end + 1));
+  }
+  return tags;
+}
+
+/** A tag's literal class list, sorted, or undefined: `className="b a"` → `a b`. */
+export const classesOf = (tag) => {
+  const literal = /\b(?:className|class)=(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/.exec(tag);
+  const text = literal?.[1] ?? literal?.[2] ?? literal?.[3];
+  return text?.trim() ? text.trim().split(/\s+/).sort().join(" ") : undefined;
+};
+
+/**
+ * The design system's primitives and where code draws their elements by hand (references/conventions.md, Primitives).
+ * The folders are design-system/gates.json's `primitives.paths`, or, when it names none, the `ui` folders under the
+ * code folders, marked `inferred`. For each element: the primitives that draw it, each file outside them that draws
+ * it by hand and how often (a hidden input left out), and each class list two or more of those places share.
+ * @param {{ path: string, text: string }[]} files every markup file, relative, with its text
+ * @param {{ paths?: string[], elements?: string[] } | undefined} configured
+ */
+export function primitivesOf(files, configured) {
+  const inferred = !Array.isArray(configured?.paths) || configured.paths.length === 0;
+  const paths = inferred ? [...new Set(files.map((file) => /^(.*?(?:^|\/)ui)\//.exec(file.path)?.[1]).filter(Boolean))].sort().map((folder) => `${folder}/**`) : configured.paths;
+  const folders = [...new Set(paths.map(globFolder))];
+  const elements = Array.isArray(configured?.elements) ? configured.elements : PRIMITIVE_ELEMENTS;
+  const inside = (path) => matchesAny(path, paths);
+  const drawn = primitivesDrawing(files.filter((file) => inside(file.path)), elements);
+  const byElement = {};
+  for (const element of elements) {
+    const outside = [];
+    const classes = new Map();
+    for (const { path, text } of files) {
+      if (inside(path) || NOT_MARKUP.test(path)) continue;
+      const tags = tagsOf(text, element).filter((tag) => !(element === "input" && /\btype=["']hidden["']/.test(tag)));
+      if (tags.length === 0) continue;
+      outside.push({ file: path, count: tags.length });
+      for (const tag of tags) {
+        const list = classesOf(tag);
+        if (list) classes.set(list, [...(classes.get(list) ?? []), path]);
+      }
+    }
+    const repeated = [...classes].filter(([, paths]) => paths.length > 1).map(([list, paths]) => ({ classes: list, places: paths.length, files: [...new Set(paths)] }));
+    byElement[element] = { drawnBy: drawn[element], outside: outside.sort((a, b) => b.count - a.count || a.file.localeCompare(b.file)), repeated };
+  }
+  return { configured: inferred ? null : configured, paths, folders, inferred: inferred && folders.length > 0, elements: byElement };
+}
+
 /**
  * The inventory of the project at `root`.
  * @param {string} root
  */
-export function scanProject(root) {
+export function scanProject(root, { primitives: chosen } = {}) {
   const files = listFiles(root);
   const has = (file) => files.includes(file);
 
@@ -263,6 +334,9 @@ export function scanProject(root) {
     rulesDocumentKeys: designMd ? (contractKeys(frontMatterTextOf(readText(root, designMd)))?.length ?? null) : null,
     files: contractFilesOf(files, code, (file) => readText(root, file)),
   };
+  const markup = files.filter((file) => MARKUP.test(file) && code.some((folder) => file.startsWith(`${folder.replace(/\/+$/, "")}/`))).map((path) => ({ path, text: readText(root, path) }));
+  const configured = readConfig(root).config.primitives;
+  const primitives = primitivesOf(markup, chosen ? { ...(configured ?? {}), paths: chosen } : configured);
 
   const cssFiles = files.filter((file) => /\.(css|scss|sass|less)$/.test(file));
   const themeBlocks = cssFiles.filter((file) => /@theme\b/.test(readText(root, file)));
@@ -314,6 +388,7 @@ export function scanProject(root) {
     rulesDocument,
     rulesDocumentCandidates,
     contract,
+    primitives,
     styles: { cssFiles: cssFiles.length, tailwindThemeFiles: themeBlocks, generated },
     rawColors: { total: perFile.reduce((sum, entry) => sum + entry.count, 0), files: perFile.length, top: perFile.slice(0, 20), exempted },
     gates,
@@ -321,12 +396,13 @@ export function scanProject(root) {
 }
 
 function main(argv) {
-  const root = argv[0] ?? process.cwd();
+  const chosen = argv.flatMap((arg, index) => (argv[index - 1] === "--primitives" ? [arg] : []));
+  const root = argv.find((arg, index) => !arg.startsWith("--") && argv[index - 1] !== "--primitives") ?? process.cwd();
   if (!existsSync(root) || !statSync(root).isDirectory()) {
     console.error(`Not a directory: ${root}`);
     return 2;
   }
-  process.stdout.write(`${JSON.stringify(scanProject(root), null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(scanProject(root, chosen.length > 0 ? { primitives: chosen } : {}), null, 2)}\n`);
   return 0;
 }
 

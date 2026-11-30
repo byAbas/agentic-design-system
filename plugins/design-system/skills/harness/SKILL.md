@@ -82,10 +82,18 @@ Write `design-system/gates.json`, starting from `${CLAUDE_PLUGIN_ROOT}/assets/ha
 - `beforeCommit`: the commands every commit and CI run;
 - `tokens` (the checks): `resolver`, `modifier`, `palette`, `roles`, `typography`, `fonts`, `extensionKey`, `outDir`, `rulesDocument`, `readable` and `code` (the folders whose component files need a contract key). Write every one that differs from the canonical layout, for example the `stack.tokenSettings` the audit recorded. A check that finds an empty roles group fails and names the groups the tokens have. `files` lists plain token files for a project without a resolver. Defaults are in `${CLAUDE_PLUGIN_ROOT}/scripts/lib/project-modules.mjs`.
 
+- `primitives`: `paths`, the folders of the design system's primitives, and `elements` when the project's differ from `button`, `input`, `select`, `textarea`, `dialog` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Primitives). Without it, `use-primitives` checks nothing and the session start names no primitives. Ask for it as below;
+- `turnEnd`: `"hold"` (the default when it is left out), or `"report"` when the person wants an agent's turn to end with a file still failing (Step 4, The end of a turn). Write it only for `"report"`;
 - `exempt`: paths whose content is not interface (artwork, email HTML), each with its `reason` and, when it covers some rules only, `rules` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Exemptions). Write one only for a decision the person made;
 - `audits`: `baseline` (the report progress is measured against) and `keep` (`${CLAUDE_PLUGIN_ROOT}/references/report.md`, Retention).
 
 Every path and command in it is the project's own. None is copied from the example.
+
+**Naming the primitives.** The folders exempt everything inside them from `use-primitives` and are what the agent is told to use, so a wrong folder hides hand-drawn controls and points the agent at feature components. Ask, do not assume, unless the config already records that the project has none (an exemption for `tiers/components-reused` on `**`):
+1. **Show** each folder the report or the scan's `primitives` names (marked when `inferred`), with its components in two groups: those that draw an interactive element or are named after one (`Button`, `TextInput`, the scan's `drawnBy`), and the rest (`ContactForm`, `CookieConsent`). The grouping is a reading of names and code, so say it is a proposal.
+2. **Ask which holds**, with the choices: the folder as it is; only the primitives, as narrower globs (`components/ui/{Button,TextInput}/**`), with moving the rest out as a `fix` batch of its own; another folder. Ask about `elements` only when the project has a primitive for one the default leaves out (a `Link` for `a`) or none for one it names.
+3. **Show what it gives** before writing it: run `node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs . --primitives "<glob>"` (repeat the flag for several globs) and say, from its `primitives`, how many places the lint will report and in which files, and which primitives the agent will be told to use. The person agrees knowing the count. In ispanviza-web the `ui` folder as it is leaves 1 hand-drawn button outside; its three button primitives alone leave 9 buttons, 6 inputs, a select and a textarea in the feature components beside them.
+4. **No primitives.** When the person says the project has none (no component library yet), record it as an exemption for `tiers/components-reused` on `**`, with their reason. When they want to decide later, write nothing: the final report says so (Step 6).
 
 **A project off the canonical layout.** When `tokens` differs from the canonical layout (other paths or group names), say so in one line of the final report. Name the optional move (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Moving to the canonical layout), and suggest it as its own `fix` batch after the harness commit. Harness records the project's layout and never moves files itself.
 
@@ -105,7 +113,7 @@ Every path and command in it is the project's own. None is copied from the examp
 | File | Rules |
 |---|---|
 | `scripts/profiles/terrazzo-tailwind-v4/check-generated.mjs` | Generated outputs match a fresh build, and none is empty |
-| `assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs` | `token-classes` and `no-raw-color`, for scripts and, through ESLint's CSS language, stylesheets |
+| `assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs` | `token-classes` and `no-raw-color`, for scripts and, through ESLint's CSS language, stylesheets; `use-primitives` for JSX, turned on with `primitivesConfigs(gates, strict)` |
 | `assets/harness/terrazzo-tailwind-v4/stylelint-token-rules.mjs` | `no-raw-color` for a project whose stylesheets Stylelint lints. It imports its judgement from `eslint-token-rules.mjs`, so copy both |
 | `assets/harness/terrazzo-tailwind-v4/terrazzo.config.ts`, `theme.template.css` | The build, when the project has none |
 
@@ -137,11 +145,13 @@ For a stack without a profile, the token and rules checks work as they are. Writ
 The core is agent-agnostic and every agent's adapters only translate (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, The harness). The files come from `${CLAUDE_PLUGIN_ROOT}/assets/harness/`:
 
 1. **Core.** Copy `core/` `run-gates.mjs`, `gates.mjs` and `with-node.sh` to `design-system/harness/`. Make `with-node.sh` executable. Pre-commit, CI and every agent run this one core.
-2. **Claude Code adapters.** Copy `adapters/claude-code/` `hook-io.mjs`, `protect-generated.mjs`, `check-on-edit.mjs`, `check-after-bash.mjs`, `guard-commit.mjs` and `summary-on-stop.mjs` to `.claude/hooks/design-system/`. Each reads Claude Code's hook JSON, calls one stage of the core, and answers; none decides anything.
+2. **Claude Code adapters.** Copy `adapters/claude-code/` `hook-io.mjs`, `context-on-start.mjs`, `protect-generated.mjs`, `check-on-edit.mjs`, `check-after-bash.mjs`, `guard-commit.mjs` and `summary-on-stop.mjs` to `.claude/hooks/design-system/`. Each reads Claude Code's hook JSON, calls one stage of the core, and answers; none decides anything.
    - What each Claude hook can do:
      - `protect-generated` (PreToolUse, Edit and Write) denies an edit to a generated output before it happens.
      - `check-on-edit` (PostToolUse, Edit and Write) and `check-after-bash` (PostToolUse, Bash) run after the file is written. They report the failure to the agent; they cannot undo the write. The commit gate is what enforces.
-     - Every catch goes to two readers: the agent gets the whole message, and the person its first line, as the hook's `systemMessage`. `summary-on-stop` (Stop) tells the person what the turn's catches came to: how many, how many fixed, which files are still open. It never keeps the agent from stopping.
+     - `context-on-start` (SessionStart) tells the agent, before it writes anything, that the gates are on, where the rules are, and which primitives draw each interactive element, read from the code at that moment. Claude Code adds it to the agent's context; the person does not see it as a message.
+     - Every catch goes to two readers: the agent gets the whole message, and the person its first line, as the hook's `systemMessage`.
+     - **The end of a turn.** `summary-on-stop` (Stop) holds the agent's turn while a file it changed in the session was caught and still fails: Claude Code keeps it working, with the files and their rules as the reason, and the person reads the first line. It holds once, never twice in a row (Claude Code's `stop_hook_active`), so the agent fixes the files or says why one stays, and the turn then ends with the summary: how many catches, how many fixed, which files are still open. With `"turnEnd": "report"` it only tells, as before 0.20.0. It needs the gate log: with `"log": false` nothing is recorded, and it only tells.
      - `check-after-bash` reads the files a shell command changed (`sed`, a heredoc, a `node -e` script) from Claude Code's `tool_response.bashEditDiff` (v2.1.269 or later, public beta). Claude Code records it in auto and bypassPermissions mode when it has the agent edit through Bash, and in every mode when the person's own settings set `bashEditDiffEnabled: true`, which a project's settings cannot turn on (https://code.claude.com/docs/en/settings-reference). A command that changes a generated output also runs the source checks, so a shell write to it fails the staleness check at once. Without the list the hook passes, and the commit gate still holds.
 3. **Settings.** Merge `adapters/claude-code/settings.hooks.json` into `.claude/settings.json`. Show the merged `hooks` object and wait for approval: settings change what runs on every edit.
 4. **The gate log.** The core writes every catch and fix to `design-system/gate-log.jsonl` (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, What a catch says, and the gate log). It is local to a checkout: add the path to `.gitignore`, show the line, and confirm it with `git check-ignore design-system/gate-log.jsonl`. A project that wants no log sets `"log": false` in `design-system/gates.json`; ask only when the person raises it.
@@ -168,10 +178,12 @@ When the scan's `gates.harnessLayout` is `legacy-0.7`, `legacy-0.6` or `legacy-0
 | `legacy-0.5` | `.claude/hooks/design-tokens/` → `design-system/harness/` | `.claude/hooks/design-tokens/` → `.claude/hooks/design-system/` | `.claude/hooks/design-tokens/` → `design-system/harness/` |
 
 1. **Compare before replacing.** Diff each installed file against the plugin's current version. Lines the project adapted (a message naming its own commands, a path) are listed and shown to the person. An adapted line that makes a decision (a message, a glob, a command) goes into the core or `design-system/gates.json`, never into an adapter. A generated-file message adapted to name the project's build command (before 0.8.1 the core named `onSourceEdit[0]`) becomes `build` in `design-system/gates.json`, and the core is copied unchanged.
-2. **Move.** `git mv` each file as the table says (`mv` for a file not yet committed), then copy the plugin's current versions over them (and add `hook-io.mjs` and `summary-on-stop.mjs`), with the adapted lines kept. A harness from before 0.16.0 also gets the `Stop` entry of `settings.hooks.json` and the `.gitignore` line for the gate log (Step 4).
+2. **Move.** `git mv` each file as the table says (`mv` for a file not yet committed), then copy the plugin's current versions over them (and add `hook-io.mjs`, `summary-on-stop.mjs` and `context-on-start.mjs`), with the adapted lines kept. A harness from before 0.16.0 also gets the `Stop` entry of `settings.hooks.json` and the `.gitignore` line for the gate log (Step 4); one from before 0.20.0 gets the `SessionStart` entry, and its Stop hook now holds a turn: say so, and that `"turnEnd": "report"` keeps the old behaviour.
 3. **Repoint.** Update the paths in `.claude/settings.json` (show the merged `hooks` object for approval), the pre-commit hook, CI, the checks copied into `design-system/checks/` (copy the plugin's current ones), and the agent instructions and README.
 4. **No old path left.** `git grep -n` for the old folder (`design-system/harness/claude`, `.claude/hooks/design-system/run-gates`, or `design-tokens`) finds nothing outside git history, and `git grep -il claude -- design-system/harness/` finds nothing.
 5. **Prove** every gate as in Step 5, and ask for the live test in a new session: settings load when a session starts.
+
+**The primitives, from 0.20.0.** A harness installed before 0.20.0, in any layout, the canonical one included, has no `primitives` in `design-system/gates.json`. Its upgrade asks for them as Step 2, Naming the primitives, does: show, ask, show what the choice gives. When the person says the project has no primitives, record it as an exemption for `tiers/components-reused` on `**` with their reason; that is a decision, and it is not asked again. When they want to decide later, write nothing, and say so in the final report (Step 6).
 
 **A new check, new problems.** The checks copied in step 3 may decide rules the project's older copies did not: from 0.19.0, `check-tokens` names each role with no definition, and each token with a different one per context (`docs/token-descriptions`). Run them before the upgrade is committed and show what they report that the old ones did not. Each new problem is fixed (`/design-system:fix`, Definitions onto the tokens) or, by the person's choice and with a reason, recorded with `--suppress-all`, so the upgrade does not stop every commit.
 
@@ -195,7 +207,10 @@ A gate that never failed is not yet a gate. For each installed gate:
    - a hex value in a component;
    - a `bg-[#fff]` class;
    - a value in the rules document's front matter;
-   - an edit to a generated output.
+   - an edit to a generated output;
+   - a hand-drawn `<button>` in a page, outside the primitives' folders;
+   - the end of a turn: after the hand-drawn `<button>` is caught, run `.claude/hooks/design-system/summary-on-stop.mjs` with `{"session_id": "<the catch's session>", "hook_event_name": "Stop"}` on stdin; it answers `decision: "block"` with the file. Again with `"stop_hook_active": true`, it answers the summary. Fix the file, and it holds nothing;
+   - the session start: `context-on-start.mjs` with `{"hook_event_name": "SessionStart", "source": "startup"}` prints the primitives the folders hold.
 2. Run the gate and confirm it fails with a message that names the rule.
 3. Remove the violation and confirm the gate passes.
 
@@ -209,6 +224,7 @@ A hook run by hand proves its script, not that Claude Code loads it. The hooks l
 
 ## Step 6: Record
 
+- **What does not run yet.** The final report names every gate that is installed but checks nothing. When `design-system/gates.json` names no `primitives` and records no decision about them, it says, in one line: the primitives are not named, so `use-primitives` checks no file and the session start names no primitives; naming them is Step 2, Naming the primitives. The same for a gate the person chose not to install.
 - **Document.** Add the gates to the project's agent instructions (CLAUDE.md or AGENTS.md): what runs, when, and the one command to run them all (`node design-system/harness/run-gates.mjs before-commit`).
 - **Commit message.** Propose one and wait for approval. Add no attribution trailers unless the project asks for them.
 

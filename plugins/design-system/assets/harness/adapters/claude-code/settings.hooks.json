@@ -1,5 +1,16 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/design-system/harness/with-node.sh .claude/hooks/design-system/context-on-start.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write",
@@ -18,7 +29,7 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/design-system/harness/with-node.sh .claude/hooks/design-system/guard-commit.mjs",
             "timeout": 300,
-            "statusMessage": "Design-system gates before the commit…"
+            "statusMessage": "Design-system gates before the commit\u2026"
           }
         ]
       }
@@ -31,7 +42,7 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/design-system/harness/with-node.sh .claude/hooks/design-system/check-on-edit.mjs",
             "timeout": 120,
-            "statusMessage": "Design-system checks on the edited file…"
+            "statusMessage": "Design-system checks on the edited file\u2026"
           }
         ]
       },
@@ -42,7 +53,7 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/design-system/harness/with-node.sh .claude/hooks/design-system/check-after-bash.mjs",
             "timeout": 120,
-            "statusMessage": "Design-system checks on the files the command changed…"
+            "statusMessage": "Design-system checks on the files the command changed\u2026"
           }
         ]
       }

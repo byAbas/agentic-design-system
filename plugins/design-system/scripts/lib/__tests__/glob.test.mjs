@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import * as core from "../../../assets/harness/core/gates.mjs";
+import * as eslintRules from "../../../assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs";
 import { globToRegExp, matchesAny } from "../glob.mjs";
 
 describe("glob", () => {
@@ -17,11 +18,12 @@ describe("glob", () => {
     ["emails/{a.b}/*", "emails/a.b/x.html", true],
   ];
 
-  it("matches as the harness core does, case for case: the two copies may not drift", () => {
+  it("matches as the harness core and the ESLint rules do, case for case: the three copies may not drift", () => {
     for (const [glob, file, expected] of cases) {
       assert.equal(matchesAny(file, [glob]), expected, `${glob} ${file}`);
       assert.equal(core.matchesAny(file, [glob]), expected, `core: ${glob} ${file}`);
       assert.equal(globToRegExp(glob).source, core.globToRegExp(glob).source, glob);
+      assert.equal(globToRegExp(glob).source, eslintRules.globToRegExp(glob).source, `eslint-token-rules: ${glob}`);
     }
   });
 });

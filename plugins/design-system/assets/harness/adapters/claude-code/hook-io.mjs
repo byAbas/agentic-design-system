@@ -75,6 +75,21 @@ export function deny(reason) {
   process.exit(0);
 }
 
+/**
+ * Answers a Stop hook that holds the turn: `decision: "block"` keeps Claude working and gives it `reason` as why
+ * (https://code.claude.com/docs/en/hooks, Stop); the person reads the reason's first line.
+ */
+export function hold(reason) {
+  process.stdout.write(JSON.stringify({ decision: "block", reason, systemMessage: personNote(reason) }));
+  process.exit(0);
+}
+
+/** Answers a SessionStart hook: its plain stdout, on exit 0, is added to Claude's context before the first prompt. */
+export function context(text) {
+  if (text) process.stdout.write(`${text}\n`);
+  process.exit(0);
+}
+
 /** Answers a hook that only tells the person something (Stop): the text as `systemMessage`, or nothing. */
 export function note(text) {
   if (text) process.stdout.write(JSON.stringify({ systemMessage: text }));
