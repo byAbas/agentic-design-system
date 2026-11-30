@@ -7,6 +7,17 @@ A version bump means:
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
 
+## 0.21.2
+
+What was written twice is written once, so it cannot drift; what must stay a copy is held to the original by a test.
+
+- **The scan counts raw colours as the lint judges them** (`eslint-token-rules.mjs`, `rawColorCount`; `scan.mjs`, `countRawColors`). The scan had its own two patterns, which missed `color()` and `color-mix()` and a function whose literal is not its first argument, so its count could differ from what the gate reports. A function counts once with the functions nested in it.
+- **A fix in the lint:** a hex value followed by `-` is a name, not a colour, so `#feed-section` (an anchor or an id) is no longer reported.
+- **One list of folders no check walks** (`lib/project-modules.mjs`, `SKIPPED_FOLDERS`): the scan's had `.vercel`, the contract check's did not.
+- **One front-matter reader** (`check-rules-contract.mjs`, `frontMatterText`), which the scan uses too, and **one list of config files** (`CONFIG_FILES`), which the scan used to restate. The harness core is copied alone into a project and keeps its own `CONFIG_FILES`; a test holds it to the checks'.
+- **The report's last line** reads the plugin's name, display name and author from `.claude-plugin/plugin.json`, so a rename changes it in one place.
+- **Instructions:** Stylelint's suppressions are explained in `conventions.md` only, without a pinned version; the skills name the older reports folder without a version; `figma-propose` says the reader names each variable it cannot write, with the reason, instead of keeping its own list.
+
 ## 0.21.1
 
 Notes that had gone stale are fixed or removed, and so are the documents that only repeated facts kept elsewhere. A fact in two places drifts, and an agent reads these files as instructions: each stale line was something an agent or a person could act on wrongly.

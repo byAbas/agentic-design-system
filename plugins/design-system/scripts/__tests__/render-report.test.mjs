@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { blockers, renderReport, reportProblems, reportWarnings } from "../render-report.mjs";
 import { TOKEN_DEFAULTS } from "../lib/project-modules.mjs";
@@ -152,8 +153,10 @@ describe("renderReport", () => {
     assert.match(renderReport(report), /\| naming \| met \| a \\\| b \|/);
   });
 
-  it("credits the author, not a tool vendor", () => {
-    assert.match(markdown, /Audited with Agentic Design System 0\.1\.0, by \[Abas Turabli\]\(https:\/\/abasturabli\.com\)\./);
+  it("credits the author, not a tool vendor, as the plugin's manifest names them", () => {
+    const plugin = JSON.parse(readFileSync(new URL("../../.claude-plugin/plugin.json", import.meta.url), "utf8"));
+    assert.ok(plugin.displayName && plugin.author?.name && plugin.author?.url);
+    assert.ok(markdown.includes(`Audited with ${plugin.displayName} 0.1.0, by [${plugin.author.name}](${plugin.author.url}).`));
   });
 
   it("still reads a report from design-tokens 0.1–0.5, and refuses another tool's", () => {

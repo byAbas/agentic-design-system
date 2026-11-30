@@ -190,7 +190,7 @@ A project with many findings cannot make its gates block on all of them at once,
 - A suppressed problem does not fail the check. A new one does.
 - A suppressed problem that no longer occurs fails the check until `--prune-suppressions` removes it, so the file only shrinks.
 - A problem is recorded by a key with its rule, its context and its subject, and no value: `tiers/contrast-pairs@light:components.button-whatsapp`. The key stays the same while the ratio moves, so a partial fix does not need a new suppression.
-- The code lint keeps its own: ESLint's `eslint-suppressions.json` (`eslint --suppress-rule design-system/no-raw-color`, `--prune-suppressions`), for scripts and the stylesheets ESLint's CSS language lints; Stylelint's `stylelint-suppressions.json` (`stylelint --suppress=design-system/no-raw-color`) where Stylelint lints them. Stylelint's are experimental in 17.15 and do not fail on a stale one, so run `--suppress` again after a fix.
+- The code lint keeps its own: ESLint's `eslint-suppressions.json` (`eslint --suppress-rule design-system/no-raw-color`, `--prune-suppressions`), for scripts and the stylesheets ESLint's CSS language lints; Stylelint's `stylelint-suppressions.json` (`stylelint --suppress=design-system/no-raw-color`) where Stylelint lints them. Stylelint's do not fail on a stale one, so run `--suppress` again after a fix.
 - The audit records a suppressed problem as `accepted`, with its reason (`report.md`, Status). Accepted findings still count: a part with one is `partial`.
 
 Atlassian's token contrast test works the same way: it asserts that the failures equal a checked-in registry of known violations.
@@ -202,7 +202,7 @@ An existing project may already use other names (`color`, `radius`) or paths (`t
 2. `harness` writes them into `design-system/gates.json` (`tokens.resolver`, `tokens.roles`, `tokens.palette` …), so every later check reads the same names.
 3. Moving to the canonical names and paths is an optional `fix` batch, with its own commit (below). `harness` says when a project differs, and never moves files itself.
 
-An older layout is still read: the config `design-tokens.gates.json` at the root, and reports in `design-tokens-audit/`.
+An older config, `design-tokens.gates.json` at the root, is still read.
 
 ## Moving to the canonical layout
 

@@ -27,13 +27,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { drawsElement, globFolder, PRIMITIVE_ELEMENTS, primitivesDrawing } from "../assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs";
+import { drawsElement, globFolder, PRIMITIVE_ELEMENTS, primitivesDrawing, rawColorCount } from "../assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs";
 import { contractKeys } from "./lib/contract-text.mjs";
 import { matchesAny } from "./lib/glob.mjs";
-import { exemptionsOf, isExempt, readConfig, tokenSettings } from "./lib/project-modules.mjs";
+import { frontMatterText } from "./check-rules-contract.mjs";
+import { CONFIG_FILES, exemptionsOf, isExempt, readConfig, SKIPPED_FOLDERS, tokenSettings } from "./lib/project-modules.mjs";
 
-/** Folders never walked: dependencies, build output, version control, earlier audits. */
-const SKIPPED = new Set(["node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".vercel", ".output", "dist", "build", "out", "coverage", "storybook-static", "design-tokens-audit"]);
 /** Folders skipped by their path from the root: the audit reports of the canonical layout (references/conventions.md). */
 const SKIPPED_PATHS = new Set(["design-system/audits"]);
 /** Source files scanned for raw colours. */
@@ -46,10 +45,8 @@ export const PACKAGES = [
   "sass", "styled-components", "@emotion/react", "@vanilla-extract/css", "@stylexjs/stylex", "@pandacss/dev",
   "eslint", "stylelint", "storybook", "yaml",
 ];
-const HEX = /(?<![\w#&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w-])/g;
-const COLOR_FUNCTION = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]/g;
 
-/** Every file under `root`, relative, forward slashes, skipping `SKIPPED` folders. */
+/** Every file under `root`, relative, forward slashes, skipping `SKIPPED_FOLDERS`. */
 export function listFiles(root) {
   const files = [];
   const walk = (dir) => {
@@ -62,7 +59,7 @@ export function listFiles(root) {
     for (const entry of entries) {
       if (entry.isDirectory()) {
         const path = relative(root, join(dir, entry.name)).split("\\").join("/");
-        if (!SKIPPED.has(entry.name) && !SKIPPED_PATHS.has(path)) walk(join(dir, entry.name));
+        if (!SKIPPED_FOLDERS.has(entry.name) && !SKIPPED_PATHS.has(path)) walk(join(dir, entry.name));
       } else if (entry.isFile()) files.push(relative(root, join(dir, entry.name)).split("\\").join("/"));
     }
   };
@@ -70,10 +67,8 @@ export function listFiles(root) {
   return files.sort();
 }
 
-/** The number of raw colour literals in a text: hex values and colour functions with a literal first channel. */
-export function countRawColors(text) {
-  return (text.match(HEX)?.length ?? 0) + (text.match(COLOR_FUNCTION)?.length ?? 0);
-}
+/** The number of raw colours in a text, judged as the lint judges them. */
+export const countRawColors = rawColorCount;
 
 /** The top-level keys of a Markdown file's YAML front matter, or null when it has none. */
 export function frontMatterKeys(markdown) {
@@ -85,13 +80,6 @@ export function frontMatterKeys(markdown) {
     .slice(1, end)
     .map((line) => /^([A-Za-z_][\w-]*)\s*:/.exec(line)?.[1])
     .filter(Boolean);
-}
-
-/** The YAML between a Markdown file's opening and closing `---`, or an empty text. */
-function frontMatterTextOf(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
-  return end === -1 ? "" : lines.slice(1, end).join("\n");
 }
 
 /**
@@ -331,7 +319,7 @@ export function scanProject(root, { primitives: chosen } = {}) {
   const contract = {
     codeFolders: code,
     // How many keys the rules document's own contract states, null when it states none the scan can read.
-    rulesDocumentKeys: designMd ? (contractKeys(frontMatterTextOf(readText(root, designMd)))?.length ?? null) : null,
+    rulesDocumentKeys: designMd ? (contractKeys(frontMatterText(readText(root, designMd)) ?? "")?.length ?? null) : null,
     files: contractFilesOf(files, code, (file) => readText(root, file)),
   };
   const markup = files.filter((file) => MARKUP.test(file) && code.some((folder) => file.startsWith(`${folder.replace(/\/+$/, "")}/`))).map((path) => ({ path, text: readText(root, path) }));
@@ -359,7 +347,7 @@ export function scanProject(root, { primitives: chosen } = {}) {
     claudeSettings: [".claude/settings.json", ".claude/settings.local.json"].filter(has),
     claudeHooks: files.filter((file) => file.startsWith(".claude/hooks/") || file.startsWith("design-system/harness/")),
     harnessLayout: harnessLayoutOf(files),
-    gatesConfig: ["design-system/gates.json", "design-tokens.gates.json"].find(has) ?? null,
+    gatesConfig: CONFIG_FILES.find(has) ?? null,
     // Husky keeps its own scripts in .husky/_/; the project's hooks are the files beside that folder.
     gitHooks: files.filter((file) => (/^(\.githooks|\.husky)\//.test(file) && !file.startsWith(".husky/_/")) || /^(lefthook|\.lefthook)\.ya?ml$/.test(file)),
     ciWorkflows: files.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file)),

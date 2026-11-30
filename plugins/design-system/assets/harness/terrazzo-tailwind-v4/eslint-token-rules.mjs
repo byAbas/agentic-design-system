@@ -267,12 +267,16 @@ export function judgeClass(base, tokens, modifier) {
 
 // ---------- raw colours ----------
 
-const HEX = /(?<![\w#&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w#])/;
+// A hex value followed by `-` is a name (`#feed-section`), never a colour.
+const HEX = /(?<![\w#&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w#-])/g;
 const COLOR_FUNCTION = /(?<![\w-])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/gi;
 
-/** True when `text` holds a hex colour, or a colour function with a literal digit in its arguments. */
-export function hasRawColor(text) {
-  if (HEX.test(text)) return true;
+/**
+ * How many raw colours `text` holds: hex values, and colour functions with a literal digit in their arguments. A
+ * function counts once, with the functions nested in it. The scan counts with it, so it finds what the lint reports.
+ */
+export function rawColorCount(text) {
+  let count = text.match(HEX)?.length ?? 0;
   COLOR_FUNCTION.lastIndex = 0;
   let match;
   while ((match = COLOR_FUNCTION.exec(text)) !== null) {
@@ -286,9 +290,17 @@ export function hasRawColor(text) {
         break;
       }
     }
-    if (end !== -1 && /\d/.test(text.slice(from, end))) return true;
+    if (end !== -1 && /\d/.test(text.slice(from, end))) {
+      count++;
+      COLOR_FUNCTION.lastIndex = end + 1;
+    }
   }
-  return false;
+  return count;
+}
+
+/** True when `text` holds a hex colour, or a colour function with a literal digit in its arguments. */
+export function hasRawColor(text) {
+  return rawColorCount(text) > 0;
 }
 
 /**

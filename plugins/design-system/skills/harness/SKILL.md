@@ -38,7 +38,7 @@ A rule that nobody enforces is a rule that drifts (principles 8).
 
 ## Before starting
 
-1. **Read the gates.** From the newest report in `design-system/audits/` (or `design-tokens-audit/` from before 0.4.0) (`${CLAUDE_PLUGIN_ROOT}/references/report.md`, Files), read `gates`. With no report, run the scan (`node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs .`) and derive the gates from the rubric's Gate lines.
+1. **Read the gates.** From the newest report in `design-system/audits/` (or `design-tokens-audit/`) (`${CLAUDE_PLUGIN_ROOT}/references/report.md`, Files), read `gates`. With no report, run the scan (`node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs .`) and derive the gates from the rubric's Gate lines.
 2. **Read the references:**
    - `${CLAUDE_PLUGIN_ROOT}/references/principles.md` (8 and 9);
    - the profile the scan reports, for example `${CLAUDE_PLUGIN_ROOT}/references/profiles/terrazzo-tailwind-v4.md`.
@@ -136,7 +136,7 @@ Spread `exemptionConfigs(gates)` from the ESLint rules after the plugin's config
 
 In every case, leave the generated outputs out (`ignores` or `ignoreFiles` from `generated`), and add `css` to `lint.files`.
 
-**A project with many findings: the ratchet.** When the checks or the lint would fail on problems the project cannot fix in this change, a gate that blocks everything would be turned off. Offer the ratchet instead (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Suppressions): run each check once with `--suppress-all`, ESLint with `--suppress-rule design-system/token-classes --suppress-rule design-system/no-raw-color`, and Stylelint, when it lints the stylesheets, with `--suppress=design-system/no-raw-color`. Stylelint's suppressions are experimental in 17.15 and do not fail on one that no longer occurs; after a fix, run `--suppress` again, which rewrites the counts down. Ask the person for each suppression's reason and write it in. Then prove that a new violation still fails. The suppressions file is committed; the checks name every suppression without a reason, and every one that no longer occurs.
+**A project with many findings: the ratchet.** When the checks or the lint would fail on problems the project cannot fix in this change, a gate that blocks everything would be turned off. Offer the ratchet instead (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, Suppressions): run each check once with `--suppress-all`, ESLint with `--suppress-rule design-system/token-classes --suppress-rule design-system/no-raw-color`, and Stylelint, when it lints the stylesheets, with `--suppress=design-system/no-raw-color`. Ask the person for each suppression's reason and write it in. Then prove that a new violation still fails. The suppressions file is committed; the checks name every suppression without a reason, and every one that no longer occurs.
 
 For a stack without a profile, the token and rules checks work as they are. Write the code lint and the build check for that stack's own tools. Follow the same order: existing rule first, custom rule as a plugin of an existing tool second, a standalone script last.
 

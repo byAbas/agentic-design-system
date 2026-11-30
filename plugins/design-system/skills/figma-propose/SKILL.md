@@ -61,7 +61,7 @@ With Figma's official plugin installed (`claude plugin install figma@claude-plug
    node ${CLAUDE_PLUGIN_ROOT}/scripts/figma-read.mjs assemble <scratchpad>/figma-read/pages --out <scratchpad>/figma-read/files
    ```
 
-   It checks every page's hash, that every page is there and comes from one read, and writes the variables as the files Figma's own export writes, each held to the DTCG 2025.10 schema. It names what it could not write: a boolean, or an alias of a library variable, whose value a read cannot reach without importing it. The folder it writes is the `<folder>` of Step 1.
+   It checks every page's hash, that every page is there and comes from one read, and writes the variables as the files Figma's own export writes, each held to the DTCG 2025.10 schema. It names each variable it could not write, with the reason. The folder it writes is the `<folder>` of Step 1.
 
 ## Step 1: Compare
 

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import * as core from "../../../assets/harness/core/gates.mjs";
 import * as eslintRules from "../../../assets/harness/terrazzo-tailwind-v4/eslint-token-rules.mjs";
 import { globToRegExp, matchesAny } from "../glob.mjs";
+import { CONFIG_FILES } from "../project-modules.mjs";
 
 describe("glob", () => {
   const cases = [
@@ -25,5 +26,11 @@ describe("glob", () => {
       assert.equal(globToRegExp(glob).source, core.globToRegExp(glob).source, glob);
       assert.equal(globToRegExp(glob).source, eslintRules.globToRegExp(glob).source, `eslint-token-rules: ${glob}`);
     }
+  });
+});
+
+describe("the config files", () => {
+  it("are the same in the checks and in the harness core, which is copied alone", () => {
+    assert.deepEqual(core.CONFIG_FILES, CONFIG_FILES);
   });
 });
