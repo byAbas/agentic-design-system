@@ -95,7 +95,7 @@ Every path and command in it is the project's own. None is copied from the examp
 
 | File | Rules |
 |---|---|
-| `scripts/check-tokens.mjs` | DTCG validity (every token file against the DTCG 2025.10 JSON Schema, each value against its inherited type; a modifier needs two or more contexts), palette literal, roles alias the palette or are derived, derived values match their rule (lightness, mix or alpha), every context complete, text styles alias the fonts |
+| `scripts/check-tokens.mjs` | DTCG validity (every token file against the DTCG 2025.10 JSON Schema, each value against its inherited type; a modifier needs two or more contexts), palette literal, roles alias the palette or are derived, derived values match their rule (lightness, mix or alpha), every context complete, text styles alias the fonts, every role has a definition, and a definition is the same in every context |
 | `scripts/check-rules-contract.mjs` | The rules document's front matter holds no values, imports the resolver, its contract names existing roles, every component file that reads roles has a key (`conventions.md`, The contract), and each component's text meets WCAG 2.1 AA on its background in every context. It reads the front matter, and each component's contract file (`<Name>.design.yaml`) with it, with the project's `yaml` |
 | `scripts/lib/*.mjs` and `scripts/lib/schemas/`: `dtcg.mjs`, `dtcg-schema.mjs`, `json-schema.mjs`, `color.mjs`, `project-modules.mjs`, `glob.mjs`, `suppressions.mjs`, `figma.mjs` | The DTCG reader and the format's own JSON Schema with its validator, the colour maths, the shared settings and exemptions, glob matching, the suppressions, and the Figma mapping the checks use |
 | `scripts/figma-export.mjs` | When the project exports to Figma: `--check` fails when `design-system/figma/` is behind the tokens (`/design-system:figma-export`) |
@@ -172,6 +172,8 @@ When the scan's `gates.harnessLayout` is `legacy-0.7`, `legacy-0.6` or `legacy-0
 3. **Repoint.** Update the paths in `.claude/settings.json` (show the merged `hooks` object for approval), the pre-commit hook, CI, the checks copied into `design-system/checks/` (copy the plugin's current ones), and the agent instructions and README.
 4. **No old path left.** `git grep -n` for the old folder (`design-system/harness/claude`, `.claude/hooks/design-system/run-gates`, or `design-tokens`) finds nothing outside git history, and `git grep -il claude -- design-system/harness/` finds nothing.
 5. **Prove** every gate as in Step 5, and ask for the live test in a new session: settings load when a session starts.
+
+**A new check, new problems.** The checks copied in step 3 may decide rules the project's older copies did not: from 0.19.0, `check-tokens` names each role with no definition, and each token with a different one per context (`docs/token-descriptions`). Run them before the upgrade is committed and show what they report that the old ones did not. Each new problem is fixed (`/design-system:fix`, Definitions onto the tokens) or, by the person's choice and with a reason, recorded with `--suppress-all`, so the upgrade does not stop every commit.
 
 ## A project with its own harness
 

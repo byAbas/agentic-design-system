@@ -22,23 +22,23 @@ components: {}
 
 ## Colors
 
-<!-- The palette: its generator and seeds (recorded in the tokens), and its scale anatomy. The roles by id, each with its use. Pairing rules: which text and icon roles sit on which surfaces, with the contrast each pair meets in every context. Interaction states: which roles are derived and by which rule. Contexts: what changes between them and what stays. -->
+<!-- The palette: its generator and seeds (recorded in the tokens), and its scale anatomy. Each role's definition, what it is and when it is used, is its `$description` in the tokens: cite the role by id, do not restate it. Pairing rules: which text and icon roles sit on which surfaces, with the contrast each pair meets in every context. Interaction states: which roles are derived and by which rule. Contexts: what changes between them and what stays. -->
 
 ## Typography
 
-<!-- The text styles by id, each with its use. A style is one unit; the documented borrows, if any. -->
+<!-- Each text style's use is its `$description` in the tokens. Here the rules: a style is one unit; the documented borrows, if any. -->
 
 ## Layout
 
-<!-- Spacing, breakpoints and containers by id, and when each is used. -->
+<!-- Spacing, breakpoints and containers: when each is used is its `$description`. Here the rules that span them: the grid, the gaps that go together. -->
 
 ## Elevation & Depth
 
-<!-- Shadows by id, and which surfaces carry them. -->
+<!-- Shadows: which surfaces carry them and why. Each shadow's definition is its `$description`. -->
 
 ## Shapes
 
-<!-- Radii by id, and which components take each. -->
+<!-- Radii: the rule behind them. Which component takes each is the contract; each radius's definition is its `$description`. -->
 
 ## Components
 

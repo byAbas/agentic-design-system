@@ -81,6 +81,8 @@ The group names are the canonical ones, so the checks need no configuration.
 
 **Palette.** Generated from the seeds with a named generator, for example Radix's custom palette. Its steps are named by scale (`gray-1` to `gray-12`), not by use. Check where the generator placed each seed (decisions, Palette generation and provenance).
 
+**Definitions.** Every role gets its definition, one or two sentences on what it is and when it is used, drafted by you from its name and use (decisions, The design source). So does every other token whose name names a use (a text style, a shadow); a step of a scale (`spacing.4`) needs none, as the palette needs none. The plan lists them by id, so the person approves each one. They go into `$description`, the same text in every context, and nowhere else.
+
 **Roles.**
 - A list of roles named by purpose (decisions, Naming), each aliasing a palette step per context. For a 12-step scale, choose steps by the scale anatomy (decisions, Scale anatomy).
 - Every context defines every role.
@@ -93,7 +95,7 @@ The group names are the canonical ones, so the checks need no configuration.
 
 **Rules document.** A `DESIGN.md` from `${CLAUDE_PLUGIN_ROOT}/assets/setup/DESIGN.md`:
 - the front matter holds `imports:` and the `components:` contract, by role id. Each component names its `backgroundColor`, `textColor` and `typography`, so the check can measure its contrast in every context. Each key starts with its component's file name in kebab-case (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, The contract);
-- every section explains meaning, use and reasons, and cites ids, never values;
+- every section explains use and reasons (which roles go together, why), and cites ids, never values. It restates no token's definition: that is the token's `$description`;
 - it includes the "Reading the tokens" guide;
 - it lists the contrast pairs (decisions, Contrast).
 
@@ -109,7 +111,7 @@ The group names are the canonical ones, so the checks need no configuration.
 ## Step 4: Build
 
 After approval:
-1. Write the token files, then the rules document, then the build config.
+1. Write the token files, each token with its approved definition in `$description`, then the rules document, then the build config.
 2. Generate the palette with the chosen generator, and record its version and seeds.
 3. Compute each derived role's value per context with the rule, and store it. `${CLAUDE_PLUGIN_ROOT}/scripts/check-tokens.mjs` recomputes them.
 4. Install the approved dependencies with the project's own package manager version (`${CLAUDE_PLUGIN_ROOT}/references/sources.md`, Before an install), and run the build.

@@ -7,6 +7,23 @@ A version bump means:
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
 
+## 0.19.0
+
+The design source: a token's definition, what it is and when it is used, is its `$description`, one text in every context, and the rules document holds the rules for using it, never a copy. From euaijobs (2026-11-30): its `DESIGN.md` restated 72 token definitions, and 69 of them said something else than the token (`colors.surface`: "Subtle panels on the canvas: the filter sheet, grouped sections" on the token, "Panels and cards on the canvas: the filter sheet, job cards" in the document). Four colour roles had one definition in light and another in dark.
+
+- **The principles** (`references/principles.md`): principle 1 puts definitions with the values, in the token files; principle 3 holds a role's definition to one text in every theme; principle 11 is "Definitions and rules first", and says an agent may draft a definition and a person approves it.
+- **The decision** (`references/decisions.md`, The design source, and The rules document): who writes a definition, why it lives on the token, and why it cannot live in a file of its own (the resolver replaces a token whole when two sets name it). The convention (`references/conventions.md`, The design source): what a definition says, and which tokens need one.
+- **The rule** (`references/rubric.md`, `docs/token-descriptions`, now a `warning`): every role has a definition, derived roles included; any token's definition is one text in every context; and the rules document does not restate it. A step of a scale needs none, as the palette needs none. `docs/rules-document-exists` asks the rules document for the rules, not for the definitions.
+- **The check** (`scripts/check-tokens.mjs`, `descriptionProblems`): a role with no `$description`, and a token whose `$description` differs between contexts, each a `docs/token-descriptions` problem keyed by its token id. No tool checks the second: Terrazzo's `core/descriptions` finds a missing one only.
+- **Where each definition is** (`scripts/definitions.mjs`, read only): the definitions the rules document restates, in a table row or a list item that gives a token id and prose, each as the token says, differently, or where the token has none. A table that pairs ids is a rule and is left out. `audit` runs it as evidence, and `fix` plans from it.
+- **`fix`** (`skills/fix/SKILL.md`, Definitions onto the tokens): the person chooses each text, the token's, the document's or a new draft; it is written to `$description` in every context, and the restating rows leave the rules document, as a batch of its own.
+- **`setup`** lists every role's definition in its plan for approval and writes it to the tokens only; its `DESIGN.md` template and token files say so.
+- **Figma** (`scripts/figma-propose.mjs`, `scripts/lib/figma.mjs`, `figmaDescriptions`): a description changed in Figma is proposed as the token's definition, once per token whatever its modes, three ways as a value is.
+- **`harness`**: an upgrade runs the new checks first and shows what they report that the old ones did not, to be fixed or, by the person's choice, suppressed with a reason.
+- **Tests:** `descriptionProblems`, `definitions.mjs`, `figmaDescriptions` and the definition proposal.
+- **Measured** on the local projects with tokens, read only: euaijobs, 4 roles whose definition differs between contexts; sirab, 1; innara, 30 roles with none; cv-screener, ispanviza-web and personal-website pass. euaijobs restates 72 definitions (3 the same, 69 different), sirab 31 (7, 24), ispanviza-web 20 (0, 20), archgram 9 and innara 9.
+- **Not proved yet:** no fix batch has moved definitions in a project, and no audit has run `definitions.mjs`. Whether Figma's own export writes a variable's description was not checked: `figma-propose` reads one when the file has it, as the MCP read's files do.
+
 ## 0.18.0
 
 The contract in parts, from the first move to the audit. 0.17.0 let a component's contract live in `<Name>.design.yaml` beside its code and taught the check to read it, but no skill moved the keys, and the scan and the audit's agent did not list the files.

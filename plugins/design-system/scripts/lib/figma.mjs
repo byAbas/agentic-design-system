@@ -174,6 +174,25 @@ export function figmaVariables(tree) {
   return out;
 }
 
+/**
+ * Each variable's description, by its Figma name (`brand/accent`): the token's definition, its `$description`. A
+ * variable without one is left out.
+ * @param {object} tree a mode file's JSON
+ * @returns {Record<string, string>}
+ */
+export function figmaDescriptions(tree) {
+  const out = {};
+  const walk = (node, path) => {
+    for (const [key, value] of Object.entries(node ?? {})) {
+      if (key.startsWith("$") || typeof value !== "object" || value === null) continue;
+      if (!("$value" in value)) walk(value, [...path, key]);
+      else if (typeof value.$description === "string" && value.$description.trim() !== "") out[[...path, key].join("/")] = value.$description.trim();
+    }
+  };
+  walk(tree, []);
+  return out;
+}
+
 /** A colour as compared: its hex, and its alpha to three places when it is translucent. */
 function colorKey(value) {
   try {

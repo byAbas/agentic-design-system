@@ -142,6 +142,16 @@ A component's description lives in the component's own folder, and the rules doc
 
 The rule comes from euaijobs (2026-11-16). In five weeks its `DESIGN.md` grew from 20 KB to 232 KB, 106 KB of it component descriptions, and one read by an agent returned the first 404 of its 1,634 lines: the contract, with no rule among them.
 
+## The design source
+
+A token's definition is its `$description` (decisions, The design source).
+
+- **What it says:** what the token is and when it is used, in one or two sentences. Not its value: no palette step, no hex, no "white in light, near-black in dark". The value is beside it and changes per context; the definition does not.
+- **Which tokens have one:** every role, derived roles included. Any other token whose name names a use (a text style, a shadow) should. The palette and a scale's steps (`spacing.4`) need none: they name a place, not a use.
+- **One text in every context.** Each context's file defines the role, so each carries the same text. `scripts/check-tokens.mjs` names a role with no definition, and any token whose definition differs between contexts (`docs/token-descriptions`).
+- **The rules document cites, it does not restate.** A table of ids with their uses is a second copy. A table that pairs ids (which text sits on which surface) is a rule, and stays.
+- **Where each one is:** `scripts/definitions.mjs` lists the definitions the rules document restates, whether each says what the token says, and the tokens with none or with two. It writes nothing.
+
 ## Exemptions
 
 Some files hold colours that are not interface: flag icons, a logo, email HTML, a script that writes a CRM's settings. The rubric does not apply to them, and the decision is recorded once, in `design-system/gates.json`, so no audit asks again:

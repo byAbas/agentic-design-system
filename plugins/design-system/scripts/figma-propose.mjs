@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Turns a designer's Figma export into a proposal for the tokens: what changed
 // in Figma since the last export, what changed in the tokens, and where both
-// changed apart. It reads three things, and writes nothing:
+// changed apart, for each variable's value and for its description, the token's
+// definition. It reads three things, and writes nothing:
 // - the baseline: the files figma-export.mjs last wrote, committed in
 //   design-system/figma/;
 // - Figma: the files the designer exported (Variables, right-click a
@@ -19,7 +20,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readProjectTokens } from "./check-tokens.mjs";
 import { schemaProblems } from "./lib/dtcg-schema.mjs";
-import { collectionOf, compareMode, figmaFiles, figmaVariables, matchFiles, modeOf, OUTCOMES } from "./lib/figma.mjs";
+import { collectionOf, compareMode, figmaDescriptions, figmaFiles, figmaVariables, matchFiles, modeOf, OUTCOMES } from "./lib/figma.mjs";
 import { flagSettings, tokenSettings } from "./lib/project-modules.mjs";
 
 /** The token id a Figma variable stands for: `Colors/light.tokens.json` and `brand/accent` → `colors.brand.accent`. */
@@ -53,10 +54,12 @@ export function figmaFileProblems(tree) {
  * Every `.json` file of a folder and its subfolders as variables by name, keyed by its path from the folder; a file
  * that is not JSON, or that the DTCG schema refuses, is named in `unreadable` with why. Figma exports each collection
  * as a zip, which unpacks into a folder. A file that names its mode (`com.figma.modeName`, as Figma's export does)
- * is keyed by that mode's name. `strings` counts Figma's string variables, outside DTCG.
+ * is keyed by that mode's name. `strings` counts Figma's string variables, outside DTCG. `descriptions` holds each
+ * file's variable descriptions, by the same key.
  */
 export function readFolder(dir) {
   const files = {};
+  const descriptions = {};
   const unreadable = [];
   let strings = 0;
   const paths = existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String).filter((name) => name.endsWith(".json")).sort() : [];
@@ -71,23 +74,39 @@ export function readFolder(dir) {
       strings += checked.strings;
       const mode = tree?.$extensions?.["com.figma.modeName"];
       const key = typeof mode === "string" && !file.includes("/") ? `${mode}.tokens.json` : file.split("\\").join("/");
-      files[files[key] ? file : key] = figmaVariables(tree);
+      const name = files[key] ? file : key;
+      files[name] = figmaVariables(tree);
+      descriptions[name] = figmaDescriptions(tree);
     } catch {
       unreadable.push(`${file} (not JSON)`);
     }
   }
-  return { files, unreadable, strings };
+  return { files, descriptions, unreadable, strings };
 }
 
 /**
  * The proposal: each matched Figma file compared with its baseline and with the tokens now, the changes labelled with
- * their token ids and modes.
+ * their token ids and modes. With `descriptions` (`{ incoming, baseline, current }`, each file → name → text), the
+ * definitions are compared the same way, as changes of `kind: "definition"`: a variable has one description in
+ * Figma whatever its mode, and a token one definition in every context, so each is listed once per token.
  */
-export function propose({ incoming, baseline, current, settings }) {
+export function propose({ incoming, baseline, current, settings, descriptions }) {
   const { matches, unmatched } = matchFiles(incoming, baseline);
   const changes = Object.entries(matches).flatMap(([file, known]) =>
     compareMode(baseline[known], incoming[file], current[known] ?? {}).map((change) => ({ ...change, file: known, mode: modeOf(known), token: tokenId(known, change.name, settings), from: file })),
   );
+  if (descriptions) {
+    const seen = new Set();
+    for (const [file, known] of Object.entries(matches)) {
+      for (const change of compareMode(descriptions.baseline?.[known] ?? {}, descriptions.incoming?.[file] ?? {}, descriptions.current?.[known] ?? {})) {
+        const token = tokenId(known, change.name, settings);
+        const key = JSON.stringify([token, change.outcome, change.base, change.figma, change.code]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        changes.push({ ...change, kind: "definition", file: known, token, from: file });
+      }
+    }
+  }
   return { changes, unmatched };
 }
 
@@ -110,8 +129,9 @@ export function renderProposal({ changes, unmatched }) {
     if (of.length === 0) continue;
     lines.push(`## ${TITLES[outcome]} (${of.length})`, "");
     for (const change of of) {
-      const values = [change.base !== undefined ? `last export ${change.base}` : "", change.figma !== undefined ? `Figma ${change.figma}` : "", change.code !== undefined ? `tokens ${change.code}` : ""].filter(Boolean).join("; ");
-      lines.push(`- \`${change.token}\` (${change.mode}): ${values}`);
+      const shown = (value) => (change.kind === "definition" ? JSON.stringify(value) : value);
+      const values = [change.base !== undefined ? `last export ${shown(change.base)}` : "", change.figma !== undefined ? `Figma ${shown(change.figma)}` : "", change.code !== undefined ? `tokens ${shown(change.code)}` : ""].filter(Boolean).join("; ");
+      lines.push(change.kind === "definition" ? `- \`${change.token}\`, its definition: ${values}` : `- \`${change.token}\` (${change.mode}): ${values}`);
     }
     lines.push("");
   }
@@ -130,12 +150,12 @@ function main(argv) {
   const settings = tokenSettings(root, flagSettings(argv));
   const at2 = argv.indexOf("--baseline");
   const baselineDir = at2 === -1 ? join(root, settings.figma) : argv[at2 + 1];
-  const baseline = readFolder(baselineDir).files;
+  const { files: baseline, descriptions: baselineDescriptions } = readFolder(baselineDir);
   if (Object.keys(baseline).length === 0) {
     console.error(`No baseline in ${baselineDir}: run figma-export.mjs and import its files into Figma first, so a change can be told from where it was made.`);
     return 2;
   }
-  const { files: incoming, unreadable, strings } = readFolder(folder);
+  const { files: incoming, descriptions: incomingDescriptions, unreadable, strings } = readFolder(folder);
   if (strings > 0) console.error(`note: ${strings} Figma string variables use $type "string", which DTCG 2025.10 does not have; they are compared as text`);
   if (Object.keys(incoming).length === 0) {
     console.error(`No Figma export in ${folder}: in Figma, Variables, right-click a collection, Export modes, and put the files there.`);
@@ -146,8 +166,10 @@ function main(argv) {
     console.error(`The tokens cannot be read:\n${problems.map((problem) => `  - ${problem}`).join("\n")}`);
     return 1;
   }
-  const current = Object.fromEntries(Object.entries(figmaFiles(contexts, settings).files).map(([file, tree]) => [file, figmaVariables(tree)]));
-  const proposal = propose({ incoming, baseline, current, settings });
+  const exported = Object.entries(figmaFiles(contexts, settings).files);
+  const current = Object.fromEntries(exported.map(([file, tree]) => [file, figmaVariables(tree)]));
+  const currentDescriptions = Object.fromEntries(exported.map(([file, tree]) => [file, figmaDescriptions(tree)]));
+  const proposal = propose({ incoming, baseline, current, settings, descriptions: { incoming: incomingDescriptions, baseline: baselineDescriptions, current: currentDescriptions } });
   proposal.unmatched.push(...unreadable);
   process.stdout.write(argv.includes("--json") ? `${JSON.stringify(proposal, null, 2)}\n` : renderProposal(proposal));
   return 0;

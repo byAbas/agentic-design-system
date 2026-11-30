@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "dark: every colour role, each an alias into the palette or derived by a recorded rule. Every context defines the same roles.",
+  "$description": "dark: every colour role, each an alias into the palette or derived by a recorded rule. Every context defines the same roles. Each token's $description is its definition: what it is and when it is used, one text in every context, never its value.",
   "colors": {
     "$type": "color"
   }

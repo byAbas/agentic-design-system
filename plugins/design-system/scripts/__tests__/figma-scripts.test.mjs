@@ -46,6 +46,18 @@ describe("figma-propose", () => {
     assert.match(markdown, /## Changed in the tokens: Figma is behind, export again \(1\)/);
   });
 
+  it("proposes a definition changed in Figma once per token, whatever the modes, apart from the values", () => {
+    const values = { surface: "alias Palette/gray-1" };
+    const baseline = { "Colors/light.tokens.json": values, "Colors/dark.tokens.json": values };
+    const incoming = { "Colors/light.tokens.json": values, "Colors/dark.tokens.json": values };
+    const was = { surface: "Subtle panels on the canvas." };
+    const now = { surface: "Panels and cards on the canvas." };
+    const descriptions = { baseline: { "Colors/light.tokens.json": was, "Colors/dark.tokens.json": was }, incoming: { "Colors/light.tokens.json": now, "Colors/dark.tokens.json": now }, current: { "Colors/light.tokens.json": was, "Colors/dark.tokens.json": was } };
+    const proposal = propose({ incoming, baseline, current: baseline, settings: TOKEN_DEFAULTS, descriptions });
+    assert.deepEqual(proposal.changes.map(({ token, kind, outcome }) => [token, kind, outcome]), [["colors.surface", "definition", "figma-changed"]]);
+    assert.match(renderProposal(proposal), /- `colors\.surface`, its definition: last export "Subtle panels on the canvas\."; Figma "Panels and cards on the canvas\."; tokens "Subtle panels on the canvas\."/);
+  });
+
   it("says when Figma and the tokens agree", () => {
     const same = { "Colors/light.tokens.json": { surface: "#fcfcfc" } };
     assert.match(renderProposal(propose({ incoming: { "Light.tokens.json": same["Colors/light.tokens.json"] }, baseline: same, current: same, settings: TOKEN_DEFAULTS })), /agree on every variable/);

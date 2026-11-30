@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareMode, figmaColor, figmaFiles, figmaVariables, matchFiles } from "../figma.mjs";
+import { compareMode, figmaColor, figmaDescriptions, figmaFiles, figmaVariables, matchFiles } from "../figma.mjs";
 import { schemaProblems } from "../dtcg-schema.mjs";
 import { TOKEN_DEFAULTS } from "../project-modules.mjs";
 
@@ -127,5 +127,12 @@ describe("compareMode", () => {
       ["gone", "figma-removed"],
       ["stale", "code-removed"],
     ]);
+  });
+});
+
+describe("figmaDescriptions", () => {
+  it("reads each variable's description by its Figma name, and leaves out the ones without", () => {
+    const tree = { $description: "the file's", brand: { accent: { $type: "color", $value: "#000000", $description: " The accent. " } }, canvas: { $type: "color", $value: "#ffffff" }, blank: { $type: "color", $value: "#ffffff", $description: "" } };
+    assert.deepEqual(figmaDescriptions(tree), { "brand/accent": "The accent." });
   });
 });
