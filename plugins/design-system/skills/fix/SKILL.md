@@ -4,11 +4,12 @@ description: >-
   Fix the findings of a design-system audit report, one approved finding at a time: plan each change,
   wait for approval, implement it, then re-audit and compare the reports to show what closed. Use when
   the user asks to "fix the audit findings", "fix the token architecture", "move the colours into
-  tokens", or passes finding ids from design-system/audits/*.json. Needs an audit report; run
+  tokens", "split the contract", "move the contract beside the components", or passes finding ids
+  from design-system/audits/*.json. Needs an audit report, except for splitting the contract; run
   /design-system:audit first when there is none.
 license: MIT
 compatibility: Claude Code, as part of the design-system plugin. Node.js 20 or later.
-allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/compare-reports.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/plan-batch.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/render-report.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs *)
+allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/compare-reports.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/plan-batch.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/split-contract.mjs) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/split-contract.mjs --keep *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/render-report.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs *)
 hooks:
   PreToolUse:
     - matcher: "Bash|Glob|Grep"
@@ -83,6 +84,20 @@ Present the plan and wait for approval. Use plan mode when the session offers it
 - **One source.** Where a comment in the component's code repeats the description, the file keeps the description, and the comment keeps how the code is built and the file's name.
 - **Its own batch.** It changes no value and no contract key, and in code only comments, so it is never folded into a batch that changes more.
 - **Proof.** After it, the checks report the same problems as before it, and every path the Components section lists names a file.
+
+**The contract in parts.** When the person asks to move the contract beside the components (`${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, The contract), it needs no finding, and it follows the same order: plan, approval, change, verification.
+- **Plan.** Run the move without `--write`, from the project root. It changes nothing: it prints which keys go to which `<Name>.design.yaml`, which stay in the rules document and why, and how many lines the document loses. It also proves the move before printing it: the contract read the way the check reads it is the same before and after.
+
+  ```bash
+  node ${CLAUDE_PLUGIN_ROOT}/scripts/split-contract.mjs
+  ```
+
+  A key stays when no component file's name starts it (a pattern used inline, such as `link`), when two component files take the same name, or when a contract file already states it. Which of those to settle, and how, is the person's choice. A key the person wants kept in the rules document is named with `--keep <key>,<key>`.
+- **The prose.** The plan adds one sentence to the rules document's Components section: each component's contract is in the `<Name>.design.yaml` beside its code, and the keys with no file of their own are in the front matter.
+- **Change.** After approval, run it again with `--write`, then add the sentence. It moves each key's lines as they are written, comments included.
+- **Its own batch.** It changes no value, no key and no code, so it is never folded into a batch that changes more.
+- **The project's gates first.** A copy of the contract check that `harness` installed before 0.17.0 does not read contract files, and after the move it would fail every component whose keys left: the move names it and writes nothing. Upgrading the harness comes first, as its own batch (`/design-system:harness`). The move also says when `sources` in `design-system/gates.json` names no contract file; adding `"**/*.design.yaml"` belongs in the same batch as the move.
+- **Proof.** Run the project's own contract check before and after: it reports the same problems, the same component files and the same number of pairs, and names the contract files it read.
 
 **Batches that must not change rendering.** A migration, a rename or a move of values should leave every page looking the same. The plan says how that is proven:
 - **Baseline and compare.** Take a baseline with the project's own visual check (its screenshot or visual-regression script) before any change, and compare after it.

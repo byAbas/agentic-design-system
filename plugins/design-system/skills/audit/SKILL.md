@@ -9,7 +9,7 @@ description: >-
   project, and writes only its report.
 license: MIT
 compatibility: Claude Code, as part of the design-system plugin. Node.js 20 or later.
-allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check-tokens.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/render-report.mjs *) Bash(date -u *) Bash(git status --porcelain) Read Grep Glob
+allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check-tokens.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check-rules-contract.mjs) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check-rules-contract.mjs *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/render-report.mjs *) Bash(date -u *) Bash(git status --porcelain) Read Grep Glob
 hooks:
   PreToolUse:
     - matcher: "Bash|Glob|Grep"
@@ -47,6 +47,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs .
 It lists:
 - token files, resolvers and build configs;
 - the rules document and its front matter keys;
+- the components' contract files (`<Name>.design.yaml`), their keys, and whether the contract check reads them;
 - token and styling packages with their installed versions;
 - the lock file, its format version, and the package manager `package.json` pins;
 - raw colours per source file;
@@ -67,6 +68,18 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/check-tokens.mjs --root .
 - **Record the settings.** Put what you passed in the report's `stack.tokenSettings`, under the setting names of `design-system/gates.json` `tokens` (`roles`, `resolver`, `extensionKey` …), not the flags' names, so harness copies it as it is. A project's own names are not a finding (conventions.md). A derived rule recorded under another `$extensions` key needs `--extension-key <key>`.
 - **Read the result.** Its lines, each prefixed with a rule id, are evidence for the `format` and `tiers` findings. Its last line says what it checked: a pass that checked no roles is not a pass. A non-zero exit means it found problems; that is a result, not a failure of the audit.
 
+### The contract check
+
+When the project has a rules document with a front matter, run the plugin's contract check from the project root. It reads the rules document and every component contract file as one contract:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-rules-contract.mjs
+```
+
+Pass the settings you passed to the token check (`--resolver`, `--roles` …). It reads the front matter with the project's own `yaml`. When the project does not have it, the check says so: record that in the summary of the `docs` part and read the contract by hand. Do not install it.
+
+Never pass `--suppress-all` or `--prune-suppressions` to either check: they write `design-system/suppressions.json`, and the audit writes only its report.
+
 ### The project's existing checks
 
 If the project already has token checks, run them and keep their output as evidence. These can be package scripts that check tokens, rules or generated outputs, or `npx tz check` when Terrazzo is installed.
@@ -79,7 +92,7 @@ If the project already has token checks, run them and keep their output as evide
 Start the read-only auditor, `design-system:token-auditor`, with a prompt that contains:
 - the project root;
 - the scan's JSON;
-- the output of step 2: the token check and the project's own checks, if any.
+- the output of step 2: the token check, the contract check and the project's own checks, if any.
 
 The auditor reads the rubric, checks every rule, and returns one JSON object: `stack`, `parts`, `findings`, `gates` and `sources`. Its context is its own, so a large project does not fill this conversation.
 

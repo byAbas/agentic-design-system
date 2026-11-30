@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { countRawColors, frontMatterKeys, harnessLayoutOf, isRulesDocumentCandidate, listFiles, lockfileVersionOf, scanProject } from "../scan.mjs";
+import { contractFilesOf, countRawColors, frontMatterKeys, harnessLayoutOf, isRulesDocumentCandidate, listFiles, lockfileVersionOf, scanProject } from "../scan.mjs";
 import { writeProjectFixture } from "./projectFixture.mjs";
 
 describe("countRawColors", () => {
@@ -163,5 +163,28 @@ describe("harnessLayoutOf", () => {
     assert.equal(harnessLayoutOf([".claude/hooks/design-system/run-gates.mjs"]), "legacy-0.6");
     assert.equal(harnessLayoutOf([".claude/hooks/design-tokens/run-gates.mjs"]), "legacy-0.5");
     assert.equal(harnessLayoutOf([".claude/hooks/lintEditedFile.mjs", ".githooks/pre-commit"]), null);
+  });
+});
+
+describe("contractFilesOf", () => {
+  it("lists each contract file with its keys, and whether the contract check reads it", () => {
+    const texts = { "src/components/Button.design.yaml": "components:\n  button:\n    backgroundColor: x\n  button-hover:\n    backgroundColor: y\n", "legacy/Card.design.yml": "colors:\n  a: b\ncomponents: {}\n" };
+    assert.deepEqual(contractFilesOf(["README.md", ...Object.keys(texts)], ["src/"], (file) => texts[file]), [
+      { path: "src/components/Button.design.yaml", underCode: true, keys: ["components"], components: ["button", "button-hover"] },
+      { path: "legacy/Card.design.yml", underCode: false, keys: ["colors", "components"], components: [] },
+    ]);
+  });
+
+  it("is part of the scan, with the code folders and the size of the rules document's own contract", () => {
+    const fixture = writeProjectFixture({ "DESIGN.md": "---\nname: F\ncomponents:\n  card:\n    textColor: x\n  link:\n    textColor: y\n---\n", "src/components/Card.design.yaml": "components:\n  card-title:\n    textColor: z\n" });
+    try {
+      assert.deepEqual(scanProject(fixture.root).contract, {
+        codeFolders: ["src", "app", "components", "pages"],
+        rulesDocumentKeys: 2,
+        files: [{ path: "src/components/Card.design.yaml", underCode: true, keys: ["components"], components: ["card-title"] }],
+      });
+    } finally {
+      fixture.cleanup();
+    }
   });
 });

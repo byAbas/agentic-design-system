@@ -7,6 +7,8 @@
 // It reports:
 // - the token files, resolvers and build configs;
 // - the rules document and its front matter keys, and other files that may be one;
+// - the components' contract files (`<Name>.design.yaml`), their keys, and whether the
+//   contract check reads them (it reads the code folders, `tokens.code`);
 // - the styling and token packages, with their installed versions, and the
 //   peer ranges installed packages hold them to;
 // - the package manager the project declares, and its lock file's format;
@@ -20,7 +22,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { exemptionsOf, isExempt, readConfig } from "./lib/project-modules.mjs";
+import { contractKeys } from "./lib/contract-text.mjs";
+import { exemptionsOf, isExempt, readConfig, tokenSettings } from "./lib/project-modules.mjs";
 
 /** Folders never walked: dependencies, build output, version control, earlier audits. */
 const SKIPPED = new Set(["node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".vercel", ".output", "dist", "build", "out", "coverage", "storybook-static", "design-tokens-audit"]);
@@ -75,6 +78,13 @@ export function frontMatterKeys(markdown) {
     .slice(1, end)
     .map((line) => /^([A-Za-z_][\w-]*)\s*:/.exec(line)?.[1])
     .filter(Boolean);
+}
+
+/** The YAML between a Markdown file's opening and closing `---`, or an empty text. */
+function frontMatterTextOf(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+  return end === -1 ? "" : lines.slice(1, end).join("\n");
 }
 
 /**
@@ -182,10 +192,6 @@ const readText = (root, file) => {
 };
 
 /**
- * The inventory of the project at `root`.
- * @param {string} root
- */
-/**
  * Where the plugin's harness is installed: `canonical` (the core in design-system/harness, each agent's adapters in
  * its own folder, 0.8.0 on), `legacy-0.7` (the Claude Code adapters in design-system/harness/claude), `legacy-0.6`
  * (.claude/hooks/design-system, 0.6.x), `legacy-0.5` (.claude/hooks/design-tokens, 0.5.x and before), or null when
@@ -199,6 +205,27 @@ export function harnessLayoutOf(files) {
   return null;
 }
 
+/**
+ * The components' contract files among `files` (`<Name>.design.yaml`, references/conventions.md, The contract): each
+ * with its top-level keys, its contract keys, and whether it sits under one of the code folders, the only place the
+ * contract check reads them from. The keys are read as lines, without a YAML parser: the auditor reads the file.
+ * @param {string[]} files
+ * @param {string[]} code the code folders, `tokens.code`
+ * @param {(file: string) => string} read
+ */
+export function contractFilesOf(files, code, read) {
+  return files
+    .filter((file) => /\.design\.ya?ml$/.test(file))
+    .map((path) => {
+      const text = read(path);
+      return { path, underCode: code.some((folder) => path.startsWith(`${folder.replace(/\/+$/, "")}/`)), keys: frontMatterKeys(`---\n${text}\n---`) ?? [], components: contractKeys(text) };
+    });
+}
+
+/**
+ * The inventory of the project at `root`.
+ * @param {string} root
+ */
 export function scanProject(root) {
   const files = listFiles(root);
   const has = (file) => files.includes(file);
@@ -229,6 +256,13 @@ export function scanProject(root) {
   const designMd = files.find((file) => basename(file) === "DESIGN.md") ?? null;
   const rulesDocument = designMd ? { path: designMd, frontMatterKeys: frontMatterKeys(readText(root, designMd)) } : null;
   const rulesDocumentCandidates = files.filter(isRulesDocumentCandidate).map((path) => ({ path, why: candidateReason(path), frontMatterKeys: frontMatterKeys(readText(root, path)) }));
+  const { code } = tokenSettings(root);
+  const contract = {
+    codeFolders: code,
+    // How many keys the rules document's own contract states, null when it states none the scan can read.
+    rulesDocumentKeys: designMd ? (contractKeys(frontMatterTextOf(readText(root, designMd)))?.length ?? null) : null,
+    files: contractFilesOf(files, code, (file) => readText(root, file)),
+  };
 
   const cssFiles = files.filter((file) => /\.(css|scss|sass|less)$/.test(file));
   const themeBlocks = cssFiles.filter((file) => /@theme\b/.test(readText(root, file)));
@@ -279,6 +313,7 @@ export function scanProject(root) {
     tokens: { dtcgFiles: tokenFiles, resolvers, otherTokenJson, configs },
     rulesDocument,
     rulesDocumentCandidates,
+    contract,
     styles: { cssFiles: cssFiles.length, tailwindThemeFiles: themeBlocks, generated },
     rawColors: { total: perFile.reduce((sum, entry) => sum + entry.count, 0), files: perFile.length, top: perFile.slice(0, 20), exempted },
     gates,

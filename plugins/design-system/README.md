@@ -49,7 +49,7 @@ The only profile today. It assumes **Tailwind CSS v4**, and builds the Tailwind 
 |---|---|---|---|
 | `@terrazzo/cli`, `@terrazzo/parser`, `@terrazzo/plugin-css`, `@terrazzo/plugin-tailwind` | Build the CSS and the Tailwind theme from the tokens, and lint the token files | MIT | 2.7.1 |
 | `@terrazzo/plugin-js` | Optional: resolved values for server code that cannot read CSS variables (OG images, metadata) | MIT | 2.7.1 |
-| `yaml` | Read `DESIGN.md`'s front matter and the component contract files in the contract check | ISC | 2.9.1 |
+| `yaml` | Read `DESIGN.md`'s front matter and the component contract files in the contract check, and prove the move of the contract | ISC | 2.9.1 |
 | ESLint (flat config) | Run the `token-classes` and `no-raw-color` rules. The project's own ESLint is used | MIT | 9.39. ESLint 10 is not tested yet |
 | `@eslint/css`, `tailwind-csstree` | Lint stylesheets with the same rules, in a project that lints with ESLint | Apache-2.0 | 2.0.0, 0.4.1 |
 | Stylelint | Optional, instead of `@eslint/css` where Stylelint already lints the stylesheets: the `no-raw-color` rule | MIT | 17.15.0 |
@@ -76,7 +76,7 @@ The only profile today. It assumes **Tailwind CSS v4**, and builds the Tailwind 
 |---|---|
 | `/design-system:setup` | Plans a token architecture for a new project, waits for approval, then builds it: resolver, palette from seeds, roles per theme, derived states, `DESIGN.md`, and the build |
 | `/design-system:audit` | Scans the project and checks it against the Token Architecture rubric: naming, tiers, format, docs. Writes `design-system/audits/<UTC stamp>.json`, for example `2026-09-26T143005Z.json`, and its Markdown. Changes nothing else |
-| `/design-system:fix` | Takes finding ids from a report, checks them against the report's fix order, plans each fix in commits that each leave the project working, waits for approval, implements, then re-audits and compares the reports to show what closed |
+| `/design-system:fix` | Takes finding ids from a report, checks them against the report's fix order, plans each fix in commits that each leave the project working, waits for approval, implements, then re-audits and compares the reports to show what closed. On request it also moves the contract beside the components, proved unchanged before it writes |
 | `/design-system:figma-export` | Writes the tokens as the variable files Figma's own "Import mode" reads: palette, roles with a mode per theme, fonts, spacing and radii. Generated, gated and committed, they are the baseline for the way back |
 | `/design-system:figma-propose` | Compares the designer's Figma variables, from their export or read by the agent through Figma's MCP server (read only), with the last export and the tokens now, and proposes what changed in Figma as a fix batch. Never writes the tokens |
 | `/design-system:harness` | Installs the gates a report recommends: token and rules checks, a staleness check, ESLint rules, Claude Code hooks, a git pre-commit hook and CI, all from one `design-system/gates.json`. Proves each gate by making it fail once |
