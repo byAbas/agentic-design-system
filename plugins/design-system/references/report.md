@@ -8,7 +8,7 @@ The audit writes two files into the audited project:
 - `design-system/audits/<stamp>.json`: the source. `fix`, `harness` and `compare-reports` read it.
 - `design-system/audits/<stamp>.md`: rendered from the JSON by `scripts/render-report.mjs`. Never written by hand.
 
-Before 0.4.0 reports went to `design-tokens-audit/`. `fix` and `harness` still read that folder.
+Reports in the older folder `design-tokens-audit/` are still read by `audit`, `fix` and `harness`.
 
 **The stamp** is the UTC time of the audit, to the second, with no separators inside the time: `2026-09-26T143005Z`. It comes from `date -u +%Y-%m-%dT%H%M%SZ`. Name order is then time order, so the last name is the newest report. A date with a counter (`2026-09-26-2`) does not have that property: it sorts before `2026-09-26`.
 

@@ -29,7 +29,7 @@ DTCG does not prescribe file names or group names: the spec "defines the format 
     suppressions.json                        the known problems the token checks do not fail on yet, each with its reason
     gate-log.jsonl                           what the gates caught and what was fixed, one line each; local, in .gitignore
     figma/                                   the tokens as Figma variable files, generated and committed: Figma's import and the baseline
-  <framework path>/theme.css                 the generated output, where the framework reads it (app/, src/styles/)
+  <framework path>/*.generated.css         the generated output, where the framework reads it (app/, src/styles/)
   <component folder>/<Name>.design.md        a component's description, in its own folder; DESIGN.md gives its path
   .claude/hooks/design-system/               the Claude Code adapters; .claude/settings.json points here
 ```
@@ -72,8 +72,6 @@ A gate that catches something and is not seen has done half its work: the agent 
 
 The role groups take the names of the rules document's sections. `DESIGN.md` is written in the design.md format, whose front matter has fixed sections: `colors`, `typography`, `rounded`, `spacing` and `components` (https://github.com/google-labs-code/design.md, spec: Schema and Token References). Its `components:` contract cites ids in those sections (`{colors.primary}`, `{typography.label-md}`, `{rounded.full}`), and the contract check requires each to be a token id. So the token groups carry the same names, and an id reads the same in the tokens, the contract and the design.md linter. `palette`, `font` and `shadow` have no design.md section, and keep plain names.
 
-Before 0.5.0 the roles group was `color`. A project that has it sets `tokens.roles` (and `readable`) in `design-system/gates.json`, or moves (below).
-
 ## Figma
 
 `figma-export.mjs` writes the tokens as one file per Figma collection and mode, in the DTCG 2025.10 dialect Figma's "Import mode" reads (decisions, Figma):
@@ -92,7 +90,7 @@ Before 0.5.0 the roles group was `color`. A project that has it sets `tokens.rol
 - The files are `design-system/figma/<Collection>/<mode>.tokens.json` (`tokens.figma` moves the folder): Figma names an imported mode after its file, so the mode is `default`, `light` or `dark`. They are generated outputs, gated like the CSS, and committed: they are the baseline `figma-propose.mjs` compares a designer's export against.
 - Every file is checked against the DTCG 2025.10 JSON Schema before it is written (Schema, below); a file the schema refuses is never written.
 
-**What Figma does**, from round trips of ispanviza-web's and cv-screener's tokens (2026-10-11), where its documentation says nothing:
+**What Figma does**, from round trips of two projects' tokens, where its documentation says nothing:
 - **Plans:** Starter holds one mode per collection, Professional ten. A project with light and dark needs Professional or above to keep them as modes of one collection; `figma-export` says so when a collection has more than one mode.
 - each collection exports as a zip holding one file per mode, named after the mode alone (`default.tokens.json`), with the mode's name in the file's `$extensions` as `com.figma.modeName`. Unzip each into its own folder, named after the collection (Finder does): several zips hold a file of the same name;
 - a role that aliases the palette keeps its resolved value, with `com.figma.aliasData` naming the target by name and by Figma's own ids;
@@ -110,7 +108,7 @@ With Figma's official MCP server connected, `figma-propose` reads the designer's
 - **Checked on the way back.** The script hashes each page in Figma (FNV-1a over its JSON). `figma-read.mjs assemble` refuses a page whose hash differs, a page missing or saved twice, pages of two reads, and a count of variables that differs from the one Figma made.
 - **The same files as Figma's export.** `assemble` writes each collection and mode as `<Collection>/<mode>.tokens.json` in the dialect of Figma's own export, held to the DTCG 2025.10 schema, so `figma-propose.mjs` compares them unchanged: a colour as an srgb object, a number as a number, a string as `$type: "string"`, an alias as its resolved value with `com.figma.aliasData`.
 - **Types:** Figma holds a duration as a `TIMING` variable, in seconds as a float32 (0.15 is 0.15000000596046448); `assemble` writes it as a duration in milliseconds (150 ms), as Figma's export does. A boolean, an `EASING` variable (`figma-export` writes none) and an alias of a library variable are named and not written.
-- **Plans:** reading works on Starter (2026-10-11, cv-screener's file, 118 variables in one call of 7,475 bytes). Starter allows 20 MCP calls a month; `whoami` is exempt.
+- **Plans:** reading works on Starter (118 variables in one call of 7,475 bytes). Starter allows 20 MCP calls a month; `whoami` is exempt.
 
 ## Schema
 
@@ -130,7 +128,7 @@ The rules document's `components:` contract names, by token id, the roles each c
 
 **Coverage.** `scripts/check-rules-contract.mjs` lists the component files (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, without tests and stories) under the code folders, `tokens.code` in `design-system/gates.json` (`["src", "app", "components", "pages"]` by default; a folder that does not exist is skipped, and `[]` turns coverage off). A file reads roles when it names a colour role in a colour utility (`bg-surface`, `hover:text-on-surface/80`) or in a variable (`var(--color-surface)`, `bg-(--color-surface)`). Each such file without a key is a `tiers/components-read-roles` finding. A helper in `.ts` or `.js` (a `cva` variants file) is its component's, not a component of its own.
 
-The rule comes from ispanviza-web, whose next audit computed coverage mechanically from it and named the 15 files with no key, page files included.
+The rule comes from a project whose next audit computed coverage mechanically from it and named the 15 files with no key, page files included.
 
 ## Component descriptions
 
@@ -142,7 +140,7 @@ A component's description lives in the component's own folder, and the rules doc
 - **The rules document stays short.** A description that is not at the app level moves to its component's file, so `DESIGN.md` does not grow long.
 - **The file is the source.** A comment in the component's code says how the code is built and points to the file. It does not repeat the description.
 
-The rule comes from euaijobs (2026-11-16). In five weeks its `DESIGN.md` grew from 20 KB to 232 KB, 106 KB of it component descriptions, and one read by an agent returned the first 404 of its 1,634 lines: the contract, with no rule among them.
+The rule comes from a project: in five weeks its `DESIGN.md` grew from 20 KB to 232 KB, 106 KB of it component descriptions, and one read by an agent returned the first 404 of its 1,634 lines: the contract, with no rule among them.
 
 ## Primitives
 
@@ -204,7 +202,7 @@ An existing project may already use other names (`color`, `radius`) or paths (`t
 2. `harness` writes them into `design-system/gates.json` (`tokens.resolver`, `tokens.roles`, `tokens.palette` …), so every later check reads the same names.
 3. Moving to the canonical names and paths is an optional `fix` batch, with its own commit (below). `harness` says when a project differs, and never moves files itself.
 
-Before 0.4.0 the config was `design-tokens.gates.json` at the root and reports went to `design-tokens-audit/`. Both are still read.
+An older layout is still read: the config `design-tokens.gates.json` at the root, and reports in `design-tokens-audit/`.
 
 ## Moving to the canonical layout
 

@@ -1,7 +1,7 @@
 // What the checks share: the token settings of a project, and loading a
 // package from the project's own node_modules, so a check runs with the
-// versions the project installed wherever the check file lives. Only the rules
-// document's check needs one (`yaml`); the token checks need none. No
+// versions the project installed wherever the check file lives. The checks that
+// read YAML need one (`yaml`); the token checks need none. No
 // dependencies, Node 20 or later.
 //
 // The defaults are the canonical layout (references/conventions.md). A project

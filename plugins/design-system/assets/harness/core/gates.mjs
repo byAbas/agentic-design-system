@@ -1,6 +1,6 @@
 // The design-system gates, with every decision they make: the project's gates
-// config (design-system/gates.json; design-tokens.gates.json at the root
-// before 0.4.0), glob matching, which files are generated, the checks a
+// config (design-system/gates.json, or the legacy design-tokens.gates.json at
+// the root), glob matching, which files are generated, the checks a
 // changed file gets, and what a commit runs. The git hook, CI and each agent's
 // adapter call the same stages (STAGES), through run-gates.mjs or by import;
 // an adapter only translates its agent's input and answer. Copied into a
@@ -100,7 +100,7 @@ export function lintsOf(gates) {
 /** The project's gates config; throws with every problem when it is malformed. */
 export function readGates(root = process.cwd()) {
   const file = CONFIG_FILES.find((candidate) => existsSync(join(root, candidate)));
-  if (!file) throw new Error(`no gates config: write ${CONFIG_FILE} (references/conventions.md)`);
+  if (!file) throw new Error(`no gates config: write  (/design-system:harness writes it)`);
   const config = JSON.parse(readFileSync(join(root, file), "utf8"));
   const problems = gatesProblems(config);
   if (problems.length > 0) throw new Error(`${file}:\n${problems.map((problem) => `  - ${problem}`).join("\n")}`);

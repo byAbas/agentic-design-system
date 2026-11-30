@@ -1,9 +1,7 @@
 # The design-system gates in CI: the same `beforeCommit` commands a person's
 # and an agent's commit run (design-system/gates.json).
 #
-# A template: harness fills every <…> from the project and from each action's
-# latest release (skills/harness, Step 4, CI). A workflow with a placeholder
-# left in it never runs, so none is committed.
+# Every action is pinned to its release by commit SHA.
 name: design-system
 
 on:
@@ -29,7 +27,7 @@ jobs:
     steps:
       # Each action is pinned to the full commit SHA of its release, the
       # version in the comment: a tag can move, a commit cannot (GitHub,
-      # "Secure use reference"). Dependabot keeps them current.
+      # "Secure use reference").
       - uses: actions/checkout@<sha> # <version>
       - uses: actions/setup-node@<sha> # <version>
         with:

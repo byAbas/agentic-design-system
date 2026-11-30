@@ -28,7 +28,7 @@ A project with other paths records them once, in `design-system/gates.json`, and
 
 - **`@terrazzo/plugin-css`:** every token of the default context as `:root` variables. The other contexts produce nothing here, because they reach the page through the Tailwind theme's variant.
 - **One name per token.** Both plugins name a variable with the config's `cssVar()`: a role group takes its Tailwind namespace, any other group keeps its name. `colors.canvas` is `--color-canvas` in `:root` and in the theme, and `bg-canvas` reads it; `palette.gray-9` is `--palette-gray-9`. Without it, plugin-css names the role `--colors-canvas` and the theme `--color-canvas`: two names for one token.
-  - **The role's `:root` copy is expected.** plugin-tailwind reads every value from plugin-css's transforms, so plugin-css transforms every token, roles included, and writes them to `:root` beside Tailwind's theme. With one name the copy holds the same value under the same name. The dark context still wins: Tailwind writes its variant's rules unlayered, after `:root`, at the same specificity (verified in Chromium on cv-screener's tokens, 2026-10-11).
+  - **The role's `:root` copy is expected.** plugin-tailwind reads every value from plugin-css's transforms, so plugin-css transforms every token, roles included, and writes them to `:root` beside Tailwind's theme. With one name the copy holds the same value under the same name. The dark context still wins: Tailwind writes its variant's rules unlayered, after `:root`, at the same specificity (verified in Chromium).
   - **Typography composites keep only their parts** (`omitTypographyShorthand: true`). plugin-css would write the `font` shorthand under the style's name, which is `--text-<style>`, the name Tailwind gives the font size.
 - **Gradients:** a DTCG gradient holds its stops only, with no angle or shape (Format 2025.10, §9.6), and plugin-css writes the stops alone, which is no CSS image. The token records the rest in the project's `$extensions` key, `{ "css": { "function": "linear-gradient", "prelude": "90deg" } }`, and the config's `transform` writes the whole value, each stop reading its palette variable: `linear-gradient(90deg, var(--palette-red-9) 0%, var(--palette-gold-9) 100%)`. A gradient without it fails the build. Set `EXTENSION_KEY` in the config to the project's `tokens.extensionKey`.
 - **`@terrazzo/plugin-tailwind`:** the template's `@tz (<modifier>: "<context>")` rules receive each context. The `theme` option maps token groups to Tailwind namespaces, so each group makes its utilities:
@@ -52,7 +52,7 @@ A project with other paths records them once, in `design-system/gates.json`, and
 
 | Rule | Existing tool first | Plugin check |
 |---|---|---|
-| `format/dtcg-valid` | `tz check`, which checks the files and runs the lint rules | none |
+| `format/dtcg-valid` | `tz check`, which checks the files and runs the lint rules | `scripts/check-tokens.mjs`: validates every token file against the DTCG 2025.10 JSON Schema |
 | `naming/consistent-case` | Terrazzo `core/consistent-naming` (`["error", { format: "kebab-case" }]`) | none |
 | `docs/token-descriptions` | Terrazzo `core/descriptions`, scoped to roles: a role with none | `scripts/check-tokens.mjs`: a role with none, and a definition that differs between contexts |
 | `tiers/contrast-pairs` | Terrazzo `a11y/min-contrast` with `pairs`, and @google/design.md's `contrast-ratio`. Confirm whether each checks every resolver context; design.md's reads one, holds every pair to 4.5:1 and does not composite alpha | `scripts/check-rules-contract.mjs`: each contract pair in every context, translucent text composited, large text at 3:1, variants with what they inherit |
@@ -66,7 +66,7 @@ A project with other paths records them once, in `design-system/gates.json`, and
 
 ## Wiring the checks
 
-The project's `package.json` gets two scripts; the names are the project's choice, and are recorded in `design-tokens.gates.json`:
+The project's `package.json` gets two scripts; the names are the project's choice, and are recorded in `design-system/gates.json`:
 - `tokens:build`: runs `tz build`;
 - `tokens:check`: runs the copied `check-tokens.mjs`, then `check-rules-contract.mjs`, then `check-generated.mjs`, then `tz check`.
 

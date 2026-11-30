@@ -45,7 +45,7 @@ describe("isGitCommit", () => {
 describe("gatesProblems", () => {
   it("accepts the example config", async () => {
     const { readFileSync } = await import("node:fs");
-    const example = JSON.parse(readFileSync(new URL("../design-tokens.gates.json", import.meta.url), "utf8"));
+    const example = JSON.parse(readFileSync(new URL("../gates.json", import.meta.url), "utf8"));
     assert.deepEqual(gatesProblems(example), []);
   });
 

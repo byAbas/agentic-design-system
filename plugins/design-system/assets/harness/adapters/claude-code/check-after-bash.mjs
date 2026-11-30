@@ -5,9 +5,7 @@
 // Claude Code records the list (hook-io.mjs, changedPaths) in auto and
 // bypassPermissions mode when it has the agent edit through Bash, and in every
 // mode when the person's own settings set `bashEditDiffEnabled: true` (a
-// project's settings cannot). In real auto-mode sessions it recorded every
-// shell edit to token files and generated CSS. The docs call the list best
-// effort and a public beta, for finding what to review: this hook reports, and
+// project's settings cannot). The docs call the list best effort and a public beta, for finding what to review: this hook reports, and
 // the commit gate enforces. With no list, it passes.
 //
 // The PreToolUse hook only sees the Edit and Write tools, so a shell write to

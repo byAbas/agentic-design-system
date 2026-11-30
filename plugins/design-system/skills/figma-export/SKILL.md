@@ -43,14 +43,14 @@ The token files are the one source of values, and Figma reflects them (`${CLAUDE
 node ${CLAUDE_PLUGIN_ROOT}/scripts/figma-export.mjs --root .
 ```
 
-It writes one file per collection and mode, `design-system/figma/<Collection>/<mode>.tokens.json` (`tokens.figma` in `design-system/gates.json` moves it), each checked against the DTCG 2025.10 schema first: a file the schema refuses stops the export, and nothing is written. It names the tokens no Figma variable holds: text styles, shadows, gradients, easing curves, and dimensions in units other than px and rem. Report those to the user; they stay in the code until an agent writes them to Figma as styles.
+It writes one file per collection and mode, `design-system/figma/<Collection>/<mode>.tokens.json` (`tokens.figma` in `design-system/gates.json` moves it), each checked against the DTCG 2025.10 schema first: a file the schema refuses stops the export, and nothing is written. It names the tokens no Figma variable holds: text styles, shadows, gradients, easing curves, and dimensions in units other than px and rem. Report those to the user; they stay in the code.
 
 For a trial, `--out <folder>` writes elsewhere and leaves the baseline as it is.
 
 ## Step 2: Gate the files
 
 The files are generated outputs, so `design-system/gates.json` holds them like the CSS:
-- add `design-system/figma/*.tokens.json` to `generated`, so no edit writes them by hand;
+- add `design-system/figma/**/*.tokens.json` to `generated`, so no edit writes them by hand;
 - add `node design-system/checks/figma-export.mjs --check` to `onSourceEdit` and `beforeCommit`, so a token change fails until the files are exported again. Copy `scripts/figma-export.mjs` and `scripts/lib/figma.mjs` into `design-system/checks/` with the other checks.
 
 Ask before changing the gates.
@@ -64,7 +64,7 @@ Figma imports the files itself; nothing here needs a Figma token or plan beyond 
 4. Check that a role shows its palette entry as a linked pill (`canvas` → `white`), not a bare colour.
 5. Hide `Palette` from publishing: code never reads the palette, and neither should a design.
 
-Proven on ispanviza-web's tokens (2026-10-11): all six collections imported, every role linked to its palette entry, and a round trip back through Figma's export compared with no change.
+Proven on a project's tokens: all six collections imported, every role linked to its palette entry, and a round trip back through Figma's export compared with no change.
 
 Figma updates the variables whose name and type match, and adds the rest. It does not delete a variable the file no longer has; say which ones to delete by hand when a token was removed.
 

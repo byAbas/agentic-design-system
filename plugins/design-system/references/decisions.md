@@ -189,7 +189,7 @@ Sources:
 - **A registry beats a description.** In a CHI 2026 comparison of context strategies, a registry of the system's components kept generated UI to the system better than a style guide the model reads, and the gap grew with the number of components and rules (https://dl.acm.org/doi/10.1145/3772363.3798616, abstract).
 - **An agent draws its own when it cannot find one.** Generated code "quietly introduces a new pattern" instead of the system's components (O'Reilly Radar, 2026-07-13); practitioners report a `Button_2` beside the system's `Button` (superdesign.dev), and a deviation the next agent reads as precedent (getklai.com, 2026-08-21).
 - **A ban on the element is wrong.** Klai counted about 100 hand-drawn buttons; 4 were second buttons and 96 were rows, toggles and tree items the system meant to be that way (getklai.com, 2026-08-21). The folder, not the element, is the rule, and a real exception carries its reason.
-- **Measured** in euaijobs on 2026-11-30: 16 hand-drawn `<button>`s, 8 of them inside its primitives (`Switch`, `IconButton`, `ClearButton`), and 8 in 6 files outside, two with the same classes.
+- **Measured** in one project: 16 hand-drawn `<button>`s, 8 of them inside its primitives (`Switch`, `IconButton`, `ClearButton`), and 8 in 6 files outside, two with the same classes.
 
 ## The design source
 
@@ -198,7 +198,7 @@ Sources:
 - **From Figma:** a designer may write or change it as the variable's description. `figma-propose` brings that as a proposal, like a value, and a person decides.
 
 **Why:**
-- **Two copies drift** (principles 1). In euaijobs on 2026-11-30, the rules document restated 72 token definitions; 3 said what the token said, and 69 did not. Four colour roles had a different definition in light than in dark.
+- **Two copies drift** (principles 1). In one project, the rules document restated 72 token definitions; 3 said what the token said, and 69 did not. Four colour roles had a different definition in light than in dark.
 - **The definition travels with the token:** into Figma (`figma-export` writes it as the variable's description), into the build's output and into any tool that reads DTCG. A table in the rules document reaches none of them.
 - **It can be checked:** a token without a definition, or with two, is found by a script (`check-tokens.mjs`); a Markdown table is checked by review only.
 - **It cannot live in a file of its own:** the resolver replaces a token whole when two sets name it (Resolver §6.2; `lib/dtcg.mjs`, `mergeTokens`), so a definition written apart from the value is lost. In a project with contexts, each context's file carries the same text.
@@ -255,7 +255,7 @@ Sources:
 
 **Choice:**
 - **Web with a DTCG resolver, especially with Tailwind v4:** Terrazzo. It reads DTCG and resolvers natively, has CSS and Tailwind plugins, and ships lint rules including a WCAG contrast check. This is the plugin's first profile (`profiles/terrazzo-tailwind-v4.md`).
-- **Several native platforms:** Style Dictionary. The plugin has no profile for it yet, so audit it with the core rules.
+- **Several native platforms:** Style Dictionary. The plugin has no profile for it, so audit it with the core rules.
 
 Sources:
 - https://terrazzo.app/docs/

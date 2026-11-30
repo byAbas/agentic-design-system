@@ -1,5 +1,5 @@
 // A JSON Schema draft-07 validator for the keywords the DTCG 2025.10 schema
-// uses (assets/schemas/dtcg-2025.10-format.json), so a file is checked
+// uses (schemas/dtcg-2025.10-format.json), so a file is checked
 // against the published schema itself, with no dependency. It is strict: a
 // schema keyword it does not implement throws, rather than being skipped, so
 // no rule of the schema is ever passed over silently. `format` is an
