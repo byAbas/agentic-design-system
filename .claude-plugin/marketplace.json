@@ -9,7 +9,7 @@
     {
       "name": "design-system",
       "source": "./plugins/design-system",
-      "description": "Agent-Ready Design System: set up, audit, fix and gate a web project's design system so AI coding agents stay on it"
+      "description": "Set up, audit, fix and gate a web project's design system so AI coding agents stay on it"
     }
   ]
 }

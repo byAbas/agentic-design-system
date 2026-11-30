@@ -1,11 +1,22 @@
 # Changelog
 
-The plugin follows Semantic Versioning. Its version lives in `.claude-plugin/plugin.json` only. From 0.6.0 each release is tagged `v<version>` in `byAbas/design-system`; 0.1.0 to 0.5.2 were released as `design-tokens` in `byAbas/skills`, tagged `design-tokens--v<version>`. The GitHub owner was `DevAbas` until it was renamed `byAbas`; GitHub redirects the old links.
+The plugin follows Semantic Versioning. Its version lives in `.claude-plugin/plugin.json` only. From 0.6.0 each release is tagged `v<version>` in `byAbas/agentic-design-system`, named `design-system` until 0.20.0; 0.1.0 to 0.5.2 were released as `design-tokens` in `byAbas/skills`, tagged `design-tokens--v<version>`. The GitHub owner was `DevAbas` until it was renamed `byAbas`; GitHub redirects the old links.
 
 A version bump means:
 - **Major:** a change to the rubric or the report schema that makes a new report incomparable with an older one.
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
+
+## 0.21.0
+
+The repository is renamed `byAbas/agentic-design-system`, and the plugin is shown as **Agentic Design System**. "Agentic design system" is the term in use for a design system that coding agents read and are held to (designproject.io, kilo.ai, 2026). One name in the repository, the marketplace's source and the plugin list says they are one thing.
+
+- **The ids do not change.** Marketplace `abasturabli`, plugin `design-system`, install id `design-system@abasturabli`, the `/design-system:*` commands, `tool.name` in reports, and the report schema's `$id`, which identifies the schema and is not a link. Nothing in a project changes.
+- **The name people see** (`plugin.json`, `displayName`): **Agentic Design System** in `/plugin`'s Installed list, on the plugin's page, in the marketplace's plugin list and in `claude plugin details`, as seen in Claude Code 2.1.330. A rendered audit report ends "Audited with Agentic Design System"; an older report keeps the name it was written with.
+- **The description** (`marketplace.json`, `plugin.json`) no longer starts with the name: in `/plugin`'s Browse screen the title already gives it, and the description said it again.
+- **Links:** the install command, `homepage` and `repository` name the new repository. GitHub redirects the old one.
+
+**Migrating:** an install keeps working through the redirect. To show the new source in `/plugin`'s Marketplaces tab: `claude plugin marketplace remove abasturabli`, then `claude plugin marketplace add byAbas/agentic-design-system` and, if the plugin is no longer listed, `claude plugin install design-system@abasturabli`.
 
 ## 0.20.0
 

@@ -1,4 +1,4 @@
-# Agent-Ready Design System
+# Agentic Design System
 
 Set up, audit, fix and gate a web project's design system, so AI coding agents stay on it: W3C Design Tokens (DTCG) as the one source of values, a `DESIGN.md` that holds the rules and no values, and hooks, a pre-commit hook and CI checks that stop an agent the moment it writes a value outside the tokens.
 
@@ -7,7 +7,7 @@ A plugin for [Claude Code](https://code.claude.com). Its checks are plain Node s
 ## Install
 
 ```bash
-claude plugin marketplace add byAbas/design-system
+claude plugin marketplace add byAbas/agentic-design-system
 ```
 
 ```bash
