@@ -8,8 +8,12 @@ describe("countRawColors", () => {
     assert.equal(countRawColors('a = "#fff"; b = "#1a2b3c80"; c = "rgb(1, 2, 3)"; d = "oklch(0.5 0.1 200)"'), 4);
   });
 
+  it("counts what the lint reports: color() and color-mix(), and a function with the ones nested in it once", () => {
+    assert.equal(countRawColors('a = "color(display-p3 1 0 0)"; b = "color-mix(in oklch, rgb(1 2 3) 50%, blue)"; c = "rgb(var(--r) 0 0)"'), 3);
+  });
+
   it("ignores ids, entities, and colour functions built from variables", () => {
-    assert.equal(countRawColors('const id = "#main-nav"; const e = "&#123;"; const c = `rgb(${r}, ${g}, ${b})`; x = "#abcdefg"'), 0);
+    assert.equal(countRawColors('const id = "#main-nav"; const a = "#feed-section"; const e = "&#123;"; const c = `rgb(${r}, ${g}, ${b})`; x = "#abcdefg"'), 0);
   });
 });
 

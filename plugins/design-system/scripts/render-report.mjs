@@ -16,8 +16,10 @@ import { satisfies } from "./lib/semver.mjs";
 
 export const PARTS = ["naming", "tiers", "format", "docs"];
 const STATUSES = ["met", "partial", "missing"];
-/** The plugin's name in a report, and the name it had before 0.6.0 (design-tokens), which older reports carry. */
-const TOOL_NAMES = ["design-system", "design-tokens"];
+/** The plugin's manifest: its name, the name people see, and its author. */
+const PLUGIN = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8"));
+/** The plugin's name in a report, and the name older reports carry (design-tokens). */
+const TOOL_NAMES = [PLUGIN.name, "design-tokens"];
 /** The profiles a report may name (references/profiles). */
 const PROFILES = ["terrazzo-tailwind-v4"];
 const SEVERITIES = ["error", "warning", "info"];
@@ -272,7 +274,7 @@ export function renderReport(report) {
     lines.push("");
   }
 
-  lines.push("---", "", `Audited with ${tool.name === TOOL_NAMES[0] ? "Agentic Design System" : tool.name} ${tool.version}, by [Abas Turabli](https://abasturabli.com).`, "");
+  lines.push("---", "", `Audited with ${tool.name === TOOL_NAMES[0] ? PLUGIN.displayName : tool.name} ${tool.version}, by [${PLUGIN.author.name}](${PLUGIN.author.url}).`, "");
   return lines.join("\n");
 }
 

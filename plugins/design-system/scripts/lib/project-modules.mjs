@@ -17,6 +17,9 @@ import { matchesAny } from "./glob.mjs";
 /** The config file, relative to the root; the second is where 0.3.x kept it, still read. */
 export const CONFIG_FILES = ["design-system/gates.json", "design-tokens.gates.json"];
 
+/** Folders no check walks: dependencies, build output, version control, and the reports of the older layout. */
+export const SKIPPED_FOLDERS = new Set(["node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".vercel", ".output", "dist", "build", "out", "coverage", "storybook-static", "design-tokens-audit"]);
+
 /** The token settings every check reads: the canonical layout, overridden by the config's `tokens` object and by flags. */
 export const TOKEN_DEFAULTS = {
   /** The DTCG resolver, relative to the root. */

@@ -40,7 +40,7 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readProjectTokens } from "./check-tokens.mjs";
 import { colorHex, contrastRatio, readColor } from "./lib/color.mjs";
-import { exemptionsOf, flagSettings, importFromProject, isExempt, readConfig, tokenSettings } from "./lib/project-modules.mjs";
+import { exemptionsOf, flagSettings, importFromProject, isExempt, readConfig, SKIPPED_FOLDERS, tokenSettings } from "./lib/project-modules.mjs";
 import { gateProblems } from "./lib/suppressions.mjs";
 
 /** The rubric rules this check decides, so it prunes only its own suppressions. */
@@ -97,7 +97,6 @@ const ROUTE_FILES = new Set(["page", "layout", "template", "loading", "error", "
 /** Component files; plain .ts and .js hold helpers, and a helper's classes are its component's. */
 const COMPONENT_FILE = /\.(tsx|jsx|vue|svelte|astro)$/;
 const NOT_A_COMPONENT = /(^|\/)(__tests__|__mocks__)\/|\.(test|spec|stories)\.[a-z]+$/;
-const SKIPPED_FOLDERS = new Set(["node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".output", "dist", "build", "out", "coverage", "storybook-static"]);
 
 /** A name in kebab-case: `CtaBannerSection` → `cta-banner-section`, `FAQSection` → `faq-section`, `[locale]` → `locale`. */
 export function kebab(name) {

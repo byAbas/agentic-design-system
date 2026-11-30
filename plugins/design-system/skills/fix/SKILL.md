@@ -32,7 +32,7 @@ This skill closes findings from an audit report. The order is fixed: plan, appro
 
 ## Before starting
 
-1. **Find the report.** Use the one the user names. Otherwise use the newest report in `design-system/audits/` (or `design-tokens-audit/` from before 0.4.0): the last by name for stamped reports, and by the rule for 0.1.0 names (`${CLAUDE_PLUGIN_ROOT}/references/report.md`, Files). If there is none, stop and suggest `/design-system:audit`.
+1. **Find the report.** Use the one the user names. Otherwise use the newest report in `design-system/audits/` (or `design-tokens-audit/`): the last by name for stamped reports, and by the rule for 0.1.0 names (`${CLAUDE_PLUGIN_ROOT}/references/report.md`, Files). If there is none, stop and suggest `/design-system:audit`.
 2. **Read the references:**
    - `${CLAUDE_PLUGIN_ROOT}/references/report.md`;
    - `${CLAUDE_PLUGIN_ROOT}/references/principles.md`;

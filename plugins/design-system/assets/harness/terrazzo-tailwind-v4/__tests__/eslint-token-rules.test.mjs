@@ -65,7 +65,7 @@ describe("hasRawColor", () => {
   });
 
   it("ignores ids, entities and colours built from variables", () => {
-    for (const text of ["#main", "&#123;", "rgb(\u0000, \u0000, \u0000)", "var(--color-surface)"]) assert.ok(!hasRawColor(text), text);
+    for (const text of ["#main", "#feed-section", "&#123;", "rgb(\u0000, \u0000, \u0000)", "var(--color-surface)"]) assert.ok(!hasRawColor(text), text);
   });
 });
 
