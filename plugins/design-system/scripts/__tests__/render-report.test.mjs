@@ -153,7 +153,7 @@ describe("renderReport", () => {
   });
 
   it("credits the author, not a tool vendor", () => {
-    assert.match(markdown, /Audited with Agent-Ready Design System 0\.1\.0, by \[Abas Turabli\]\(https:\/\/abasturabli\.com\)\./);
+    assert.match(markdown, /Audited with Agentic Design System 0\.1\.0, by \[Abas Turabli\]\(https:\/\/abasturabli\.com\)\./);
   });
 
   it("still reads a report from design-tokens 0.1–0.5, and refuses another tool's", () => {

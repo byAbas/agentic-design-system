@@ -272,7 +272,7 @@ export function renderReport(report) {
     lines.push("");
   }
 
-  lines.push("---", "", `Audited with ${tool.name === TOOL_NAMES[0] ? "Agent-Ready Design System" : tool.name} ${tool.version}, by [Abas Turabli](https://abasturabli.com).`, "");
+  lines.push("---", "", `Audited with ${tool.name === TOOL_NAMES[0] ? "Agentic Design System" : tool.name} ${tool.version}, by [Abas Turabli](https://abasturabli.com).`, "");
   return lines.join("\n");
 }
 
