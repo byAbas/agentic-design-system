@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { LOG_FILE, STAGES, checkFiles, gatesProblems, headline, lintsOf, generatedReason, globToRegExp, isGitCommit, logPath, matchesAny, openCatches, primitiveOwners, projectPaths, readLog, rulesIn, summarize } from "../gates.mjs";
+import { LOG_FILE, STAGES, checkFiles, gatesProblems, headline, isDesignRule, lintsOf, generatedReason, globToRegExp, isGitCommit, logPath, matchesAny, openCatches, outsideDesign, primitiveOwners, projectPaths, readLog, rulesIn, summarize, turnEndReason } from "../gates.mjs";
 
 describe("globToRegExp", () => {
   it("lets ** span folders, including none", () => {
@@ -166,10 +166,34 @@ describe("the catch's first line", () => {
     assert.deepEqual(rulesIn("2 errors"), []);
   });
 
+  it("names the rule of every ESLint and Stylelint error, and no warning's", () => {
+    // ESLint's stylish output, as the gate caught it in euaijobs (2026-12-03).
+    const eslint = "apps/web/JobPage.tsx\n  168:10  error    'ButtonLink' is not defined  react/jsx-no-undef\n  290:15  warning  '_id' is assigned a value but never used  @typescript-eslint/no-unused-vars\n  3:1    error    Parsing error: Unexpected token\n\n✖ 3 problems (2 errors, 1 warning)";
+    assert.deepEqual(rulesIn(eslint), ["react/jsx-no-undef"]);
+    assert.deepEqual(rulesIn("  12:3  error  Unexpected any  @typescript-eslint/no-explicit-any"), ["@typescript-eslint/no-explicit-any"]);
+    assert.deepEqual(rulesIn('src/a.css\n  3:10  ✖  Unexpected hex color "#fff"  color-no-hex'), ["color-no-hex"]);
+  });
+
+  it("names the rubric id that starts a token check's problem, and takes no path for a rule", () => {
+    const tokens = "The tokens break the rules:\n  - tiers/palette-literal: palette.a is an alias\n  - docs/token-descriptions: colors.x differs\ndocs/rules-reference-existing-tokens: DESIGN.md has no front matter";
+    assert.deepEqual(rulesIn(tokens), ["tiers/palette-literal", "docs/token-descriptions", "docs/rules-reference-existing-tokens"]);
+    assert.deepEqual(rulesIn("12 known problems are suppressed (design-system/suppressions.json)\nnote: design-system/gates.json: x\nsee docs/readme.md: y"), []);
+  });
+
   it("says what was caught in one sentence", () => {
     assert.equal(headline("check-files", ["src/a.tsx"], ["design-system/no-raw-color"]), "Design-system gate caught src/a.tsx: design-system/no-raw-color.");
     assert.equal(headline("before-commit", [], []), "Design-system gate stopped the commit.");
     assert.equal(headline("on-source-edit", [], ["design-system/x"]), "Design-system gate caught the token sources: design-system/x.");
+    assert.equal(headline("on-source-edit", [], ["tiers/contrast-pairs"]), "Design-system gate caught the token sources: tiers/contrast-pairs.");
+  });
+
+  it("says the lint caught it when no rule is the design system's", () => {
+    assert.equal(headline("check-files", ["src/a.tsx"], ["react/jsx-no-undef"]), "Lint caught src/a.tsx: react/jsx-no-undef.");
+    assert.equal(headline("before-commit", [], ["react/jsx-no-undef"]), "Lint stopped the commit: react/jsx-no-undef.");
+    assert.equal(headline("check-files", ["src/a.tsx"], ["react/jsx-no-undef", "design-system/no-raw-color"]), "Design-system gate caught src/a.tsx: react/jsx-no-undef, design-system/no-raw-color.");
+    assert.equal(isDesignRule("format/dtcg-valid"), true);
+    assert.equal(isDesignRule("react/jsx-no-undef"), false);
+    assert.equal(outsideDesign([]), false, "a catch with no rule named stays the design system's");
   });
 });
 
@@ -303,6 +327,35 @@ describe("summarize", () => {
     STAGES["check-files"](gates, ["src/a.tsx"], { ...options, session: "s1" });
     assert.equal(summarize(gates, { ...options, session: "s2" }), undefined);
     assert.match(summarize(gates, { ...options, session: "s1" }), /^Design-system gates: caught once in 1 file, 0 fixed\. Still open: src\/a\.tsx/);
+    done();
+  });
+
+  it("says which catches were by rules outside the design system", () => {
+    const outputs = { "src/a.tsx": "  1:1  error  'X' is not defined  react/jsx-no-undef", "src/b.tsx": "  1:1  error  A raw colour  design-system/no-raw-color" };
+    const failing = new Set(["src/a.tsx"]);
+    const { options, done } = project(failing);
+    const lint = { ...options, runCommand: (command) => {
+      const file = [...failing].find((path) => command.includes(`"${path}"`));
+      return file ? { status: 1, output: outputs[file] } : { status: 0, output: "" };
+    } };
+    STAGES["check-files"](gates, ["src/a.tsx"], lint);
+    STAGES["check-files"](gates, ["src/a.tsx"], lint);
+    failing.clear();
+    assert.equal(summarize(gates, lint), `Design-system gates: caught 2 times in 1 file, 1 fixed. Every catch was by a rule outside the design system: react/jsx-no-undef. Log: ${LOG_FILE}`);
+
+    failing.add("src/a.tsx").add("src/b.tsx");
+    STAGES["check-files"](gates, ["src/a.tsx"], lint);
+    STAGES["check-files"](gates, ["src/b.tsx"], lint);
+    assert.equal(summarize(gates, lint), `Design-system gates: caught 2 times in 2 files, 0 fixed. 1 of 2 catches were by rules outside the design system: react/jsx-no-undef. Still open: src/a.tsx (react/jsx-no-undef); src/b.tsx (design-system/no-raw-color). Log: ${LOG_FILE}`);
+    done();
+  });
+
+  it("holds the turn for a lint failure, and says it is the lint", () => {
+    const failing = new Set(["src/a.tsx"]);
+    const { options, done } = project(failing);
+    const lint = { ...options, session: "s1", runCommand: (command) => (command.includes('"src/a.tsx"') && failing.has("src/a.tsx") ? { status: 1, output: "  1:1  error  'X' is not defined  react/jsx-no-undef" } : { status: 0, output: "" }) };
+    STAGES["check-files"](gates, ["src/a.tsx"], lint);
+    assert.equal(turnEndReason(gates, lint).split("\n")[1].startsWith("This file, changed in this session, still fails the lint."), true);
     done();
   });
 });

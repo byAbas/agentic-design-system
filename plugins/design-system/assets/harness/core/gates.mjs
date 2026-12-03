@@ -182,17 +182,46 @@ const CHECKS = {
  */
 export const STAGES = Object.fromEntries(Object.entries(CHECKS).map(([stage, check]) => [stage, (gates, files = [], options = {}) => caught(stage, check(gates, files, options), gates, files, options)]));
 
-/** The rule ids a tool's output names (`design-system/no-raw-color`), each once, in the order they appear. */
-export function rulesIn(output) {
-  return [...new Set(String(output ?? "").match(/\bdesign-system\/[a-z][a-z0-9-]*/g) ?? [])];
+/** A rule of the design system: the lint's own (`design-system/no-raw-color`) or the rubric's (`tiers/contrast-pairs`). */
+export function isDesignRule(rule) {
+  return /^(?:design-system|naming|tiers|format|docs)\//.test(rule);
 }
 
-/** One sentence for a catch: what the gate caught, and the rules, before any tool output. */
+/**
+ * True when a catch's rules are all known and none is the design system's: the project's lint caught something else
+ * (`react/jsx-no-undef`). A catch with no rule named stays the design system's, as the gate cannot tell.
+ */
+export function outsideDesign(rules = []) {
+  return rules.length > 0 && !rules.some(isDesignRule);
+}
+
+/**
+ * The rule ids a tool's output names, each once, in the order they appear: the rule at the end of an ESLint or
+ * Stylelint error line (`react/jsx-no-undef`), a `design-system/…` rule anywhere, and a rubric id that starts a
+ * token check's problem (`  - tiers/contrast-pairs: …`). A path (`design-system/gates.json`) is not a rule.
+ */
+export function rulesIn(output) {
+  const found = [];
+  for (const line of String(output ?? "").split("\n")) {
+    const lint = line.match(/^\s*\d+:\d+\s+(?:error|✖)\s.*\s{2}(\S+)\s*$/);
+    if (lint && /^(?:@[\w.-]+\/)?[\w.-]+(?:\/[\w.-]+)*$/.test(lint[1])) found.push(lint[1]);
+    found.push(...(line.match(/\bdesign-system\/[a-z][a-z0-9-]*(?![\w./-])/g) ?? []));
+    const rubric = line.match(/^\s*(?:-\s+)?((?:naming|tiers|format|docs)\/[a-z][a-z0-9-]*):/);
+    if (rubric) found.push(rubric[1]);
+  }
+  return [...new Set(found)];
+}
+
+/**
+ * One sentence for a catch: what the gate caught, and the rules, before any tool output. A catch by rules outside the
+ * design system says the lint caught it, so a broken import is not counted as the design system's.
+ */
 export function headline(stage, files, rules) {
   const named = rules.length > 0 ? `: ${rules.join(", ")}` : "";
-  if (stage === "before-commit") return `Design-system gate stopped the commit${named}.`;
-  if (files.length === 0) return `Design-system gate caught the token sources${named}.`;
-  return `Design-system gate caught ${files.join(", ")}${named}.`;
+  const gate = outsideDesign(rules) ? "Lint" : "Design-system gate";
+  if (stage === "before-commit") return `${gate} stopped the commit${named}.`;
+  if (files.length === 0) return `${gate} caught the token sources${named}.`;
+  return `${gate} caught ${files.join(", ")}${named}.`;
 }
 
 /**
@@ -324,7 +353,17 @@ export function summarize(gates, options = {}) {
   const openList = stillOpen.map((path) => `${path}${open.get(path).length > 0 ? ` (${open.get(path).join(", ")})` : ""}`);
   const still = openList.length > 0 ? ` Still open: ${openList.join("; ")}.` : "";
   writeEvent(gates, { stage: "summary", result: "shown" }, options);
-  return `Design-system gates: ${parts.join("; ")}.${still} Log: ${LOG_FILE}`;
+  return `Design-system gates: ${parts.join("; ")}.${outsideNote(catches)}${still} Log: ${LOG_FILE}`;
+}
+
+/** How many catches were by rules outside the design system, and which, so the count above is not read as its. */
+function outsideNote(catches) {
+  const outside = catches.filter((event) => outsideDesign(event.rules));
+  if (outside.length === 0) return "";
+  const rules = [...new Set(outside.flatMap((event) => event.rules))];
+  const named = `outside the design system: ${rules.join(", ")}.`;
+  if (outside.length < catches.length) return ` ${outside.length} of ${catches.length} catches were by rules ${named}`;
+  return ` ${catches.length === 1 ? "The catch was" : "Every catch was"} by ${rules.length === 1 ? "a rule" : "rules"} ${named}`;
 }
 
 // ---------- the end of an agent's turn ----------
@@ -363,9 +402,11 @@ export function turnEndReason(gates, options = {}) {
   const open = openInSession(gates, options);
   if (open.length === 0) return undefined;
   const list = open.map(({ file, rules }) => `${file}${rules.length > 0 ? ` (${rules.join(", ")})` : ""}`);
+  const one = open.length === 1;
+  const broken = open.every(({ rules }) => outsideDesign(rules)) ? `${one ? "fails" : "fail"} the lint` : `${one ? "breaks" : "break"} the design-system rules`;
   return [
     `Design-system gate holds the turn: ${list.join("; ")}.`,
-    `${open.length === 1 ? "This file" : `These ${open.length} files`}, changed in this session, still ${open.length === 1 ? "breaks" : "break"} the design-system rules. Fix ${open.length === 1 ? "it" : "them"} before ending the turn. If one must stay as it is, say which and why, so the person can record an exemption or a suppression; the turn can then end.`,
+    `${one ? "This file" : `These ${open.length} files`}, changed in this session, still ${broken}. Fix ${one ? "it" : "them"} before ending the turn. If one must stay as it is, say which and why, so the person can record an exemption or a suppression; the turn can then end.`,
   ].join("\n");
 }
 

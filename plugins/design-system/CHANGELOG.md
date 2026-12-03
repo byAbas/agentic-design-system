@@ -7,6 +7,17 @@ A version bump means:
 - **Minor:** a new rule, gate, profile or skill.
 - **Patch:** a fix or a clarification.
 
+## 0.21.4
+
+A catch names its rule, and a catch that is not the design system's says so. From euaijobs (2026-12-03), the first catch in a live session: an agent wrote `<ButtonLink>` before its import, and the person read `Design-system gate caught apps/web/components/jobs/JobPage/JobPage.tsx.`, with no rule, for `react/jsx-no-undef`. The log held the catch with `"rules": []`, and the turn's summary counted it as the design system's. The lint runs the project's whole ESLint config, and `rulesIn` read `design-system/…` names only, so every other rule went unnamed. So did every token check's: its problems start with a rubric id (`tiers/contrast-pairs`), and `design-system/suppressions.json` in a note was read as a rule.
+
+- **The rules** (`assets/harness/core/gates.mjs`, `rulesIn`): the rule at the end of each ESLint or Stylelint error line, a `design-system/…` rule anywhere, and the rubric id that starts a token check's problem. A warning's rule is left out, and a path is not a rule.
+- **The first line** (`headline`): when every rule named is outside the design system (`isDesignRule`, `outsideDesign`), it says `Lint caught <files>: <rules>.` or `Lint stopped the commit: <rules>.` A catch with no rule named stays the design system's, as before.
+- **The summary** (`summarize`) says how many catches were by rules outside the design system, and which. **The held turn** (`turnEndReason`) says a file "still fails the lint" when none of its rules is the design system's; it still holds the turn, since the agent broke the file.
+- **The log** keeps its fields: `rules` now holds every rule, and which are the design system's is read from their names, so an older log reads as before.
+- **Tests:** the euaijobs output, Stylelint's, a token check's, paths, the lint's line, the summary with one kind and with both, and the held turn.
+- **Not proved yet:** no installed harness has this core; euaijobs gets it with its next upgrade. Stylelint's line was written from its `string` formatter, not run.
+
 ## 0.21.3
 
 A colour built in code is not a raw colour. The judgement took any digit in a colour function's arguments for a literal, so `` `oklch(${(l * 100).toFixed(4)}% ${c} ${h})` `` counted as one. Measured with 0.21.2's scan, which counts as the lint judges: one such line in ispanviza-web and one in euaijobs, neither a literal.
